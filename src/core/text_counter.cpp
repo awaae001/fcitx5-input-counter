@@ -2,13 +2,12 @@
 
 //! Defines which raw keys are text and how committed text is measured.
 
-#include "text_counter.h"
+#include "core/text_counter.h"
 
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
 #include <string>
-#include <utility>
 
 #include <fcitx-utils/keysym.h>
 
@@ -24,14 +23,23 @@ constexpr bool isUnicodeControl(std::uint32_t codePoint) {
   return codePoint <= 0x1f || (codePoint >= 0x7f && codePoint <= 0x9f);
 }
 
-/// Minimal scope guard. Can be dropped in favor of fcitx::ScopeExit once
-/// fcitx5 5.1.22 or newer can be required.
-template <typename Callback> struct ScopeExit {
-  explicit ScopeExit(Callback callback) : callback(std::move(callback)) {}
-  ~ScopeExit() { callback(); }
-  Callback callback;
-};
-template <typename Callback> ScopeExit(Callback) -> ScopeExit<Callback>;
+/// Counts graphemes in pure ASCII text, or returns nullopt for other text.
+///
+/// CR LF is the only ASCII sequence that forms a multi-character cluster.
+std::optional<std::size_t> countAscii(std::string_view text) {
+  std::size_t result = 0;
+  char previous = '\0';
+  for (const char character : text) {
+    if (static_cast<unsigned char>(character) >= 0x80) {
+      return std::nullopt;
+    }
+    if (previous != '\r' || character != '\n') {
+      ++result;
+    }
+    previous = character;
+  }
+  return result;
+}
 
 } // namespace
 
@@ -45,9 +53,8 @@ TextCounter::TextCounter() {
 
 std::optional<std::string> TextCounter::textForKey(const fcitx::Key &key) {
   constexpr fcitx::KeyStates shortcutStates{
-      fcitx::KeyState::Ctrl,  fcitx::KeyState::Alt,
-      fcitx::KeyState::Super, fcitx::KeyState::Super2,
-      fcitx::KeyState::Hyper, fcitx::KeyState::Hyper2,
+      fcitx::KeyState::Ctrl,   fcitx::KeyState::Alt,   fcitx::KeyState::Super,
+      fcitx::KeyState::Super2, fcitx::KeyState::Hyper, fcitx::KeyState::Hyper2,
       fcitx::KeyState::Meta};
   if (key.isModifier() || key.states().testAny(shortcutStates)) {
     return std::nullopt;
@@ -66,9 +73,14 @@ std::optional<std::string> TextCounter::textForKey(const fcitx::Key &key) {
 }
 
 std::size_t TextCounter::count(std::string_view text) {
+  // Most direct key input is ASCII and does not need ICU.
+  if (const auto ascii = countAscii(text)) {
+    return *ascii;
+  }
+
   UErrorCode status = U_ZERO_ERROR;
   UText utf8Text = UTEXT_INITIALIZER;
-  const ScopeExit closeText([&utf8Text] { utext_close(&utf8Text); });
+  const fcitx::UniqueCPtr<UText, utext_close> closeText(&utf8Text);
   utext_openUTF8(&utf8Text, text.data(), static_cast<std::int64_t>(text.size()),
                  &status);
   ubrk_setUText(iterator_.get(), &utf8Text, &status);

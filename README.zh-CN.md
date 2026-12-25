@@ -31,13 +31,11 @@ busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1 Debu
 ## 构建
 
 ```sh
-cmake -S . -B build -G Ninja \
-  -DCMAKE_BUILD_TYPE=Debug \
-  -DCMAKE_INSTALL_PREFIX=/usr
-cmake --build build
+cmake --preset release
+cmake --build --preset release
 ```
 
-构建依赖：Fcitx5Core 和 Fcitx5Utils（>= 5.1.13）、ICU、SQLite3、Qt6 DBus 和 Widgets，以及 Gettext。
+构建依赖：CMake（>= 3.21）、Ninja、Fcitx5Core 和 Fcitx5Utils（>= 5.1.13）、ICU、SQLite3、Qt6 DBus 和 Widgets，以及 Gettext。
 
 > [!WARNING]
 > 需要 Fcitx5 **5.1.13 或更高版本**。自带旧版 Fcitx5 的发行版（例如 Ubuntu 24.04 LTS、Debian 13）无法编译本项目，请使用提供新版 Fcitx5 的发行版（Ubuntu 26.04+、Arch、Fedora 等）或先升级 Fcitx5。
@@ -52,11 +50,27 @@ cmake --build build
 paru -S fcitx5-input-counter
 ```
 
-### 从源码安装
-
 插件库必须安装到 Fcitx 插件目录。常规系统安装命令如下：
 
 ```sh
-sudo cmake --install build
+sudo cmake --install build-release
 fcitx5 -r
 ```
+
+## 开发
+
+```sh
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug
+```
+
+| 路径 | 内容 |
+| --- | --- |
+| `src/common` | 插件和查看器共用的类型与 D-Bus 名称 |
+| `src/core` | 计数、SQLite 存储和 Steam 游戏检测 |
+| `src/addon` | Fcitx 插件：事件、设置、通知和 D-Bus 服务 |
+| `src/viewer` | Qt 统计查看器 |
+| `tests` | 单元测试 |
+
+代码使用仓库里的 `.clang-format` 配合 `clang-format` 格式化。

@@ -7,7 +7,7 @@
 
 #include <optional>
 
-#include "chart_range.h"
+#include "viewer/chart_range.h"
 
 class QWidget;
 

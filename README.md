@@ -32,13 +32,11 @@ busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1 Debu
 ## Build
 
 ```sh
-cmake -S . -B build -G Ninja \
-  -DCMAKE_BUILD_TYPE=Debug \
-  -DCMAKE_INSTALL_PREFIX=/usr
-cmake --build build
+cmake --preset release
+cmake --build --preset release
 ```
 
-Build dependencies: Fcitx5Core and Fcitx5Utils (>= 5.1.13), ICU, SQLite3, Qt6 DBus and Widgets, Gettext.
+Build dependencies: CMake (>= 3.21), Ninja, Fcitx5Core and Fcitx5Utils (>= 5.1.13), ICU, SQLite3, Qt6 DBus and Widgets, Gettext.
 
 > [!WARNING]
 > Fcitx5 **5.1.13 or newer** is required. Distributions shipping older Fcitx5 (e.g. Ubuntu 24.04 LTS, Debian 13) cannot build this project; use a distro with a current Fcitx5 (Ubuntu 26.04+, Arch, Fedora) or upgrade Fcitx5 first.
@@ -53,11 +51,27 @@ Install [`fcitx5-input-counter`](https://aur.archlinux.org/packages/fcitx5-input
 paru -S fcitx5-input-counter
 ```
 
-### From source
-
 The addon library must be installed in an Fcitx addon directory. A normal system installation uses:
 
 ```sh
-sudo cmake --install build
+sudo cmake --install build-release
 fcitx5 -r
 ```
+
+## Development
+
+```sh
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug
+```
+
+| Path | Contents |
+| --- | --- |
+| `src/common` | Types and D-Bus names shared by the addon and the viewer |
+| `src/core` | Counting, SQLite storage, and Steam game detection |
+| `src/addon` | Fcitx addon: events, settings, notifications, D-Bus service |
+| `src/viewer` | Qt statistics viewer |
+| `tests` | Unit tests |
+
+Code is formatted with `clang-format` using the repository's `.clang-format`.

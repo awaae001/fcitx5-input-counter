@@ -13,8 +13,8 @@
 #include <QObject>
 #include <QString>
 
-#include "../statistics_types.h"
-#include "statistics_snapshot.h"
+#include "common/statistics_types.h"
+#include "viewer/statistics_snapshot.h"
 
 namespace inputcounter {
 

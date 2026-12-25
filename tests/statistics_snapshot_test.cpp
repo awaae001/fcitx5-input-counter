@@ -2,25 +2,26 @@
 
 //! Exercises viewer-side query construction and response formatting.
 
-#include "statistics_snapshot.h"
+#include "viewer/statistics_snapshot.h"
 
-#include <stdexcept>
-#include <vector>
+#include <cstddef>
+#include <cstdint>
+#include <utility>
+
+#include "test_support.h"
 
 namespace {
 
 using inputcounter::allTimeQuery;
 using inputcounter::ChartQuery;
+using inputcounter::last12MonthsQuery;
 using inputcounter::last24HoursQuery;
+using inputcounter::last30DaysQuery;
+using inputcounter::last7DaysQuery;
 using inputcounter::makeBars;
 using inputcounter::ranges;
 using inputcounter::summaryQuery;
-
-void require(bool condition, const char *message) {
-  if (!condition) {
-    throw std::runtime_error(message);
-  }
-}
+using inputcounter::test::require;
 
 void builds_twenty_four_contiguous_hour_buckets() {
   constexpr auto now = 100 * 3600 + 123;
@@ -49,6 +50,24 @@ void builds_one_bucket_per_calendar_year() {
           "last year label was incorrect");
 }
 
+void builds_contiguous_calendar_buckets() {
+  constexpr std::int64_t now = 1'700'000'000;
+  const std::pair<ChartQuery, std::size_t> cases[] = {
+      {last7DaysQuery(now), 28},
+      {last30DaysQuery(now), 30},
+      {last12MonthsQuery(now), 12},
+  };
+  for (const auto &[query, size] : cases) {
+    require(query.size() == size, "chart had the wrong bucket count");
+    require(query.back().range.start <= now && now < query.back().range.end,
+            "last bucket did not contain the current time");
+    for (std::size_t index = 1; index < query.size(); ++index) {
+      require(query[index - 1].range.end == query[index].range.start,
+              "chart buckets were not contiguous");
+    }
+  }
+}
+
 void extracts_wire_ranges() {
   const ChartQuery query{{{0, 10}, QStringLiteral("a")},
                          {{10, 20}, QStringLiteral("b")}};
@@ -75,6 +94,7 @@ void pairs_counts_with_labels() {
 int main() {
   builds_twenty_four_contiguous_hour_buckets();
   builds_one_bucket_per_calendar_year();
+  builds_contiguous_calendar_buckets();
   extracts_wire_ranges();
   pairs_counts_with_labels();
 }

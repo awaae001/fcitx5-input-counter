@@ -2,7 +2,7 @@
 
 //! Implements the asynchronous D-Bus client used by the viewer.
 
-#include "statistics_client.h"
+#include "viewer/statistics_client.h"
 
 #include <utility>
 
@@ -13,167 +13,101 @@
 #include <QDBusMetaType>
 #include <QDBusPendingCallWatcher>
 #include <QList>
-#include <QMetaType>
 #include <QVariant>
 
-namespace inputcounter
-{
+#include "common/dbus_protocol.h"
 
-  namespace wire
-  {
+namespace inputcounter {
 
-    struct TimeRange final
-    {
-      qlonglong start;
-      qlonglong end;
-    };
+// Found by QtDBus through argument-dependent lookup.
+QDBusArgument &operator<<(QDBusArgument &argument, const TimeRange &range) {
+  argument.beginStructure();
+  argument << static_cast<qlonglong>(range.start)
+           << static_cast<qlonglong>(range.end);
+  argument.endStructure();
+  return argument;
+}
 
-    using TimeRanges = QList<TimeRange>;
+const QDBusArgument &operator>>(const QDBusArgument &argument,
+                                TimeRange &range) {
+  qlonglong start = 0;
+  qlonglong end = 0;
+  argument.beginStructure();
+  argument >> start >> end;
+  argument.endStructure();
+  range = {start, end};
+  return argument;
+}
 
-    QDBusArgument &operator<<(QDBusArgument &argument, const TimeRange &range)
-    {
-      argument.beginStructure();
-      argument << range.start << range.end;
-      argument.endStructure();
-      return argument;
-    }
+namespace {
 
-    const QDBusArgument &operator>>(const QDBusArgument &argument,
-                                    TimeRange &range)
-    {
-      argument.beginStructure();
-      argument >> range.start >> range.end;
-      argument.endStructure();
-      return argument;
-    }
+constexpr int kTimeoutMilliseconds = 3000;
 
-  } // namespace wire
+/// Calls method and passes either the decoded reply or the error to callback.
+///
+/// Destroying client drops the reply without invoking callback.
+template <typename Result, typename Decode>
+void callAsync(StatisticsClient &client, const char *method,
+               const QVariantList &arguments,
+               std::function<void(Result)> callback, Decode decode) {
+  auto message = QDBusMessage::createMethodCall(
+      QString::fromLatin1(dbus::kService), QString::fromLatin1(dbus::kPath),
+      QString::fromLatin1(dbus::kInterface), QString::fromLatin1(method));
+  message.setArguments(arguments);
 
-} // namespace inputcounter
+  auto *watcher = new QDBusPendingCallWatcher(
+      QDBusConnection::sessionBus().asyncCall(message, kTimeoutMilliseconds),
+      &client);
+  QObject::connect(
+      watcher, &QDBusPendingCallWatcher::finished, &client,
+      [callback = std::move(callback), decode](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        const auto reply = call->reply();
+        if (reply.type() == QDBusMessage::ErrorMessage) {
+          callback(reply.errorMessage());
+          return;
+        }
+        callback(decode(reply.arguments()));
+      });
+}
 
-Q_DECLARE_METATYPE(inputcounter::wire::TimeRange)
-Q_DECLARE_METATYPE(inputcounter::wire::TimeRanges)
+} // namespace
 
-namespace inputcounter
-{
+StatisticsClient::StatisticsClient(QObject *parent) : QObject(parent) {
+  qDBusRegisterMetaType<TimeRange>();
+  qDBusRegisterMetaType<QList<TimeRange>>();
+}
 
-  namespace
-  {
-
-    constexpr char kService[] = "org.fcitx.Fcitx5";
-    constexpr char kPath[] = "/inputcounter";
-    constexpr char kInterface[] = "org.fcitx.Fcitx.InputCounter1";
-    constexpr int kTimeoutMilliseconds = 3000;
-
-    QDBusMessage methodCall(const char *method)
-    {
-      return QDBusMessage::createMethodCall(
-          QString::fromLatin1(kService), QString::fromLatin1(kPath),
-          QString::fromLatin1(kInterface), QString::fromLatin1(method));
-    }
-
-  } // namespace
-
-  StatisticsClient::StatisticsClient(QObject *parent) : QObject(parent)
-  {
-    qDBusRegisterMetaType<wire::TimeRange>();
-    qDBusRegisterMetaType<wire::TimeRanges>();
-  }
-
-  void StatisticsClient::getSummary(const SummaryQuery &summary,
-                                    std::function<void(SummaryResult)> callback)
-  {
-    auto summaryCall = methodCall("GetSummary");
-    summaryCall << static_cast<qlonglong>(summary.todayStart)
-                << static_cast<qlonglong>(summary.last24HoursStart)
-                << static_cast<qlonglong>(summary.last7DaysStart);
-
-    auto *summaryWatcher =
-        new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(
-                                        summaryCall, kTimeoutMilliseconds),
-                                    this);
-    connect(summaryWatcher, &QDBusPendingCallWatcher::finished, this,
-            [callback =
-                 std::move(callback)](QDBusPendingCallWatcher *watcher) mutable
-            {
-              watcher->deleteLater();
-              const auto reply = watcher->reply();
-              if (reply.type() == QDBusMessage::ErrorMessage)
-              {
-                callback(reply.errorMessage());
-                return;
-              }
-              const auto arguments = reply.arguments();
-              callback(StatisticsSummary{
-                  arguments[0].toULongLong(),
-                  arguments[1].toULongLong(),
-                  arguments[2].toULongLong(),
-                  arguments[3].toULongLong(),
-                  arguments[4].toBool(),
-                  arguments[5].toLongLong(),
-              });
+void StatisticsClient::getSummary(const SummaryQuery &summary,
+                                  std::function<void(SummaryResult)> callback) {
+  callAsync(*this, "GetSummary",
+            {static_cast<qlonglong>(summary.todayStart),
+             static_cast<qlonglong>(summary.last24HoursStart),
+             static_cast<qlonglong>(summary.last7DaysStart)},
+            std::move(callback), [](const QVariantList &values) {
+              return StatisticsSummary{
+                  values[0].toULongLong(), values[1].toULongLong(),
+                  values[2].toULongLong(), values[3].toULongLong(),
+                  values[4].toBool(),      values[5].toLongLong(),
+              };
             });
-  }
+}
 
-  void StatisticsClient::getBucketCounts(
-      const std::vector<TimeRange> &ranges,
-      std::function<void(BucketResult)> callback)
-  {
-    auto call = methodCall("GetBucketCounts");
-    wire::TimeRanges wireRanges;
-    wireRanges.reserve(static_cast<qsizetype>(ranges.size()));
-    for (const auto &range : ranges)
-    {
-      wireRanges.push_back({range.start, range.end});
-    }
-    call << QVariant::fromValue(wireRanges);
-    auto *watcher = new QDBusPendingCallWatcher(
-        QDBusConnection::sessionBus().asyncCall(call, kTimeoutMilliseconds),
-        this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [callback =
-                 std::move(callback)](QDBusPendingCallWatcher *finished) mutable
-            {
-              finished->deleteLater();
-              const auto reply = finished->reply();
-              if (reply.type() == QDBusMessage::ErrorMessage)
-              {
-                callback(reply.errorMessage());
-                return;
-              }
-              auto dbusArgument = reply.arguments()[0].value<QDBusArgument>();
-              std::vector<std::uint64_t> result;
-              dbusArgument.beginArray();
-              while (!dbusArgument.atEnd())
-              {
-                qulonglong value = 0;
-                dbusArgument >> value;
-                result.push_back(value);
-              }
-              dbusArgument.endArray();
-              callback(std::move(result));
-            });
-  }
+void StatisticsClient::getBucketCounts(
+    const std::vector<TimeRange> &ranges,
+    std::function<void(BucketResult)> callback) {
+  callAsync(
+      *this, "GetBucketCounts",
+      {QVariant::fromValue(QList<TimeRange>(ranges.begin(), ranges.end()))},
+      std::move(callback), [](const QVariantList &values) {
+        const auto counts = qdbus_cast<QList<qulonglong>>(values[0]);
+        return std::vector<std::uint64_t>(counts.begin(), counts.end());
+      });
+}
 
-  void StatisticsClient::reset(std::function<void(ResetResult)> callback)
-  {
-    auto *watcher = new QDBusPendingCallWatcher(
-        QDBusConnection::sessionBus().asyncCall(methodCall("Reset"),
-                                                kTimeoutMilliseconds),
-        this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [callback =
-                 std::move(callback)](QDBusPendingCallWatcher *finished) mutable
-            {
-              const auto reply = finished->reply();
-              finished->deleteLater();
-              if (reply.type() == QDBusMessage::ErrorMessage)
-              {
-                callback(reply.errorMessage());
-                return;
-              }
-              callback(std::monostate{});
-            });
-  }
+void StatisticsClient::reset(std::function<void(ResetResult)> callback) {
+  callAsync(*this, "Reset", {}, std::move(callback),
+            [](const QVariantList &) { return std::monostate{}; });
+}
 
 } // namespace inputcounter

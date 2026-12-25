@@ -11,49 +11,46 @@
 
 #include <QString>
 
-#include "../statistics_types.h"
+#include "common/statistics_types.h"
 
-namespace inputcounter
-{
+namespace inputcounter {
 
-  class ChartRange;
+class ChartRange;
 
-  struct SummaryQuery final
-  {
-    std::int64_t todayStart;
-    std::int64_t last24HoursStart;
-    std::int64_t last7DaysStart;
-  };
+struct SummaryQuery final {
+  std::int64_t todayStart;
+  std::int64_t last24HoursStart;
+  std::int64_t last7DaysStart;
+};
 
-  struct ChartBucket final
-  {
-    TimeRange range;
-    QString label;
-  };
+struct ChartBucket final {
+  TimeRange range;
+  QString label;
+};
 
-  /// Ordered chart buckets sent to the addon.
-  using ChartQuery = std::vector<ChartBucket>;
+/// Ordered chart buckets sent to the addon.
+using ChartQuery = std::vector<ChartBucket>;
 
-  /// Labeled values displayed by a bar chart.
-  using ChartBars = std::vector<std::pair<QString, std::uint64_t>>;
+/// Labeled values displayed by a bar chart.
+using ChartBars = std::vector<std::pair<QString, std::uint64_t>>;
 
-  SummaryQuery summaryQuery(std::int64_t now);
-  ChartQuery last24HoursQuery(std::int64_t now);
-  ChartQuery last7DaysQuery(std::int64_t now);
-  ChartQuery last30DaysQuery(std::int64_t now);
-  ChartQuery last12MonthsQuery(std::int64_t now);
-  ChartQuery allTimeQuery(std::int64_t firstHour, std::int64_t now);
-  ChartQuery customQuery(const ChartRange &range);
+SummaryQuery summaryQuery(std::int64_t now);
+ChartQuery last24HoursQuery(std::int64_t now);
+ChartQuery last7DaysQuery(std::int64_t now);
+ChartQuery last30DaysQuery(std::int64_t now);
+ChartQuery last12MonthsQuery(std::int64_t now);
+ChartQuery allTimeQuery(std::int64_t firstHour, std::int64_t now);
+ChartQuery customQuery(const ChartRange &range);
 
-  /// Extracts the wire ranges from a chart query.
-  std::vector<TimeRange> ranges(const ChartQuery &query);
+/// Extracts the wire ranges from a chart query.
+std::vector<TimeRange> ranges(const ChartQuery &query);
 
-  /// Pairs returned bucket counts with their query labels.
-  ChartBars makeBars(const ChartQuery &query,
-                     const std::vector<std::uint64_t> &counts);
+/// Pairs returned bucket counts with their query labels.
+ChartBars makeBars(const ChartQuery &query,
+                   const std::vector<std::uint64_t> &counts);
 
-  /// Formats a count with the current locale.
-  QString format(std::uint64_t value);
+/// Formats a count with the current locale.
+QString format(std::uint64_t value);
 
 } // namespace inputcounter
 

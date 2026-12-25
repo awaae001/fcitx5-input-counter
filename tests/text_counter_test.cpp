@@ -2,29 +2,24 @@
 
 //! Exercises raw-key classification and grapheme-cluster counting.
 
-#include "text_counter.h"
+#include "core/text_counter.h"
 
 #include <array>
-#include <stdexcept>
 
 #include <fcitx-utils/key.h>
 #include <fcitx-utils/keysym.h>
 
+#include "test_support.h"
+
 namespace {
 
 using inputcounter::TextCounter;
-
-void require(bool condition, const char *message) {
-  if (!condition) {
-    throw std::runtime_error(message);
-  }
-}
+using inputcounter::test::require;
 
 void rejects_control_keys() {
   constexpr std::array controls{
-      FcitxKey_BackSpace, FcitxKey_Tab,    FcitxKey_Linefeed,
-      FcitxKey_Clear,     FcitxKey_Return, FcitxKey_Escape,
-      FcitxKey_Delete,
+      FcitxKey_BackSpace, FcitxKey_Tab,    FcitxKey_Linefeed, FcitxKey_Clear,
+      FcitxKey_Return,    FcitxKey_Escape, FcitxKey_Delete,
   };
 
   for (const auto keySym : controls) {
@@ -42,8 +37,8 @@ void accepts_printable_unicode() {
 }
 
 void rejects_shortcut_chords() {
-  const auto text = TextCounter::textForKey(
-      fcitx::Key(FcitxKey_a, fcitx::KeyState::Ctrl));
+  const auto text =
+      TextCounter::textForKey(fcitx::Key(FcitxKey_a, fcitx::KeyState::Ctrl));
 
   require(!text.has_value(), "shortcut chord was accepted as text");
 }
@@ -78,9 +73,20 @@ void counts_separate_graphemes_independently() {
   require(count == 3, "separate graphemes were not counted independently");
 }
 
+void counts_ascii_like_unicode_text() {
+  TextCounter counter;
+
+  require(counter.count("") == 0, "empty text was counted");
+  require(counter.count("a b\t") == 4, "ASCII characters were miscounted");
+  require(counter.count("a\r\nb") == 3, "CR LF was split in ASCII text");
+  require(counter.count("中\r\nb") == 3, "CR LF was split in Unicode text");
+  require(counter.count("\n\r\r\n") == 3, "line breaks were miscounted");
+}
+
 } // namespace
 
 int main() {
+  counts_ascii_like_unicode_text();
   rejects_control_keys();
   accepts_printable_unicode();
   rejects_shortcut_chords();

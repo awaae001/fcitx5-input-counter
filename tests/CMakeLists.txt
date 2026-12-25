@@ -1,0 +1,13 @@
+function(add_input_counter_test _name _library)
+    string(REPLACE "-" "_" _source "${_name}")
+    add_executable(${_name} "${_source}.cpp")
+    target_link_libraries(${_name} PRIVATE ${_library})
+    add_test(NAME ${_name} COMMAND ${_name})
+endfunction()
+
+add_input_counter_test(chart-range-test inputcounter-viewer-core)
+add_input_counter_test(database-manager-test inputcounter-core)
+add_input_counter_test(statistics-backend-test inputcounter-core)
+add_input_counter_test(statistics-snapshot-test inputcounter-viewer-core)
+add_input_counter_test(steam-games-test inputcounter-core)
+add_input_counter_test(text-counter-test inputcounter-core)

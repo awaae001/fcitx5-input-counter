@@ -2,57 +2,24 @@
 
 //! Exercises consistent statistics operations over durable and pending data.
 
-#include "statistics_backend.h"
+#include "core/statistics_backend.h"
 
-#include <cstdlib>
-#include <filesystem>
-#include <stdexcept>
-#include <string>
 #include <vector>
 
-#include "database_manager.h"
+#include "core/database_manager.h"
+#include "test_support.h"
+
 namespace {
 
 using inputcounter::DatabaseManager;
 using inputcounter::StatisticsBackend;
 using inputcounter::TimeRange;
-
-void require(bool condition, const char *message) {
-  if (!condition) {
-    throw std::runtime_error(message);
-  }
-}
-
-class TemporaryDatabase final {
-public:
-  TemporaryDatabase() {
-    auto pattern = (std::filesystem::temp_directory_path() /
-                    "fcitx5-input-counter-backend-test-XXXXXX")
-                       .string();
-    const auto *directory = ::mkdtemp(pattern.data());
-    if (directory == nullptr) {
-      throw std::runtime_error("could not create temporary test directory");
-    }
-    directory_ = directory;
-  }
-
-  ~TemporaryDatabase() {
-    std::error_code error;
-    std::filesystem::remove_all(directory_, error);
-  }
-
-  TemporaryDatabase(const TemporaryDatabase &) = delete;
-  TemporaryDatabase &operator=(const TemporaryDatabase &) = delete;
-
-  std::string path() const { return (directory_ / "stats.db").string(); }
-
-private:
-  std::filesystem::path directory_;
-};
+using inputcounter::test::require;
+using inputcounter::test::TemporaryDirectory;
 
 void includes_pending_counts_in_summary() {
-  TemporaryDatabase databasePath;
-  DatabaseManager database(databasePath.path());
+  TemporaryDirectory directory;
+  DatabaseManager database(directory.databasePath());
   StatisticsBackend backend(database);
   database.recordChars(7200, 7);
 
@@ -67,8 +34,8 @@ void includes_pending_counts_in_summary() {
 }
 
 void sums_ordered_buckets() {
-  TemporaryDatabase databasePath;
-  DatabaseManager database(databasePath.path());
+  TemporaryDirectory directory;
+  DatabaseManager database(directory.databasePath());
   StatisticsBackend backend(database);
   database.recordChars(0, 2);
   database.recordChars(3600, 3);
@@ -82,8 +49,8 @@ void sums_ordered_buckets() {
 }
 
 void sums_independent_summary_windows() {
-  TemporaryDatabase databasePath;
-  DatabaseManager database(databasePath.path());
+  TemporaryDirectory directory;
+  DatabaseManager database(directory.databasePath());
   StatisticsBackend backend(database);
   database.recordChars(0, 2);
   database.recordChars(3600, 3);
@@ -93,14 +60,13 @@ void sums_independent_summary_windows() {
 
   require(summary.total == 10, "total summary count was incorrect");
   require(summary.today == 5, "daily summary window was incorrect");
-  require(summary.last24Hours == 8,
-          "rolling summary window was incorrect");
+  require(summary.last24Hours == 8, "rolling summary window was incorrect");
   require(summary.last7Days == 10, "weekly summary window was incorrect");
 }
 
 void reports_empty_summary() {
-  TemporaryDatabase databasePath;
-  DatabaseManager database(databasePath.path());
+  TemporaryDirectory directory;
+  DatabaseManager database(directory.databasePath());
   StatisticsBackend backend(database);
 
   const auto summary = backend.summary(0, 0, 0);
@@ -110,8 +76,8 @@ void reports_empty_summary() {
 }
 
 void discards_pending_counts_on_reset() {
-  TemporaryDatabase databasePath;
-  DatabaseManager database(databasePath.path());
+  TemporaryDirectory directory;
+  DatabaseManager database(directory.databasePath());
   StatisticsBackend backend(database);
   database.recordChars(0, 2);
   database.flush();

@@ -5,14 +5,11 @@
 
 //! Bar chart widget used by the statistics viewer.
 
-#include <cstdint>
-#include <utility>
-#include <vector>
-
 #include <QRectF>
 #include <QSize>
-#include <QString>
 #include <QWidget>
+
+#include "viewer/statistics_snapshot.h"
 
 namespace inputcounter {
 
@@ -23,8 +20,8 @@ class BarChartWidget final : public QWidget {
 public:
   explicit BarChartWidget(QWidget *parent = nullptr);
 
-  /// Replaces the displayed (label, value) bars and schedules a repaint.
-  void setData(std::vector<std::pair<QString, std::uint64_t>> data);
+  /// Replaces the displayed bars and schedules a repaint.
+  void setData(ChartBars data);
 
   QSize minimumSizeHint() const override { return {360, 200}; }
 
@@ -34,7 +31,7 @@ protected:
   void leaveEvent(QEvent *event) override;
 
 private:
-  std::vector<std::pair<QString, std::uint64_t>> data_;
+  ChartBars data_;
   int hoverIndex_ = -1;
   // Last painted plot geometry, reused for hover hit-testing.
   QRectF plotRect_;

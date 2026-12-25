@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MIT
 
-#ifndef FCITX5_INPUT_COUNTER_INPUT_COUNTER_H
-#define FCITX5_INPUT_COUNTER_INPUT_COUNTER_H
+#ifndef FCITX5_INPUT_COUNTER_ADDON_H
+#define FCITX5_INPUT_COUNTER_ADDON_H
 
 //! Declares the Fcitx event adapter for input counting.
 
+#include <array>
+#include <cstdint>
 #include <map>
 #include <memory>
-#include <set>
+#include <string>
 #include <string_view>
 
 #include <fcitx-utils/eventloopinterface.h>
@@ -16,8 +18,10 @@
 #include <fcitx/addoninstance.h>
 #include <fcitx/instance.h>
 
-#include "input_counter_settings.h"
-#include "text_counter.h"
+#include "addon/settings.h"
+#include "addon/steam_game_registry.h"
+#include "core/steam_games.h"
+#include "core/text_counter.h"
 
 namespace fcitx {
 class AddonManager;
@@ -26,16 +30,16 @@ class AddonManager;
 namespace inputcounter {
 
 class DatabaseManager;
-class InputCounterDBus;
+class DBusService;
 class StatisticsBackend;
 
 /// Counts text handled by Fcitx, persists hourly totals in SQLite, and
 /// launches the statistics viewer from its status-area button.
-class InputCounterAddon final : public fcitx::AddonInstance {
+class Addon final : public fcitx::AddonInstance {
 public:
   /// Registers the counter with a live Fcitx instance.
-  explicit InputCounterAddon(fcitx::AddonManager *manager);
-  ~InputCounterAddon() override;
+  explicit Addon(fcitx::AddonManager *manager);
+  ~Addon() override;
 
   /// Reloads addon settings.
   void reloadConfig() override;
@@ -45,24 +49,37 @@ public:
   void setConfig(const fcitx::RawConfig &config) override;
 
 private:
-  void count(std::string_view text);
+  using EventWatcher =
+      std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>>;
+  using Timer = std::unique_ptr<fcitx::EventSourceTime>;
+
+  /// Runs task on the event loop every intervalUsec.
+  Timer repeat(std::uint64_t intervalUsec, std::uint64_t accuracyUsec,
+               void (Addon::*task)());
+  /// Counts the text of every commit event of the given type.
+  template <typename CommitEvent>
+  EventWatcher watchCommits(fcitx::EventType type);
+
+  void count(fcitx::InputContext *inputContext, std::string_view text);
   void refreshSteamGames();
   void notifySteamGameStarted(const std::string &id, const std::string &name);
   void promptForSteamGame(const std::string &id, const std::string &name);
-  void confirmSteamGame(const std::string &id);
-  void ignoreSteamGame(const std::string &id);
+  void decideSteamGame(const std::string &id, SteamGameDecision decision);
   bool excludeGameInput(fcitx::InputContext *inputContext) const;
   void flush();
   void addStatusActions(fcitx::InputContext *inputContext);
 
   fcitx::Instance *instance_;
-  InputCounterSettings settings_;
+  Settings settings_;
+  SteamGameRegistry steamGames_;
   TextCounter textCounter_;
   bool steamGameRunning_ = false;
-  std::set<std::string> detectedSteamGames_;
-  std::set<std::string> gamePrograms_;
-  std::set<std::string> pendingGamePrompts_;
-  std::map<std::string, std::uint64_t> gamePromptNotifications_;
+  /// Display names of the running Steam apps, keyed by AppID.
+  std::map<std::string, std::string> detectedSteamGames_;
+  /// Executable names of the running confirmed games.
+  ProgramNames gamePrograms_;
+  /// Notification ids of the unanswered prompts, keyed by AppID.
+  std::map<std::string, std::uint32_t> gamePrompts_;
   std::shared_ptr<bool> notificationCallbacksAlive_ =
       std::make_shared<bool>(true);
   fcitx::AddonInstance *notifications_ = nullptr;
@@ -72,17 +89,12 @@ private:
   fcitx::SimpleAction pauseAction_;
   /// In-memory only: pauses counting until toggled off or Fcitx restarts.
   bool paused_ = false;
-  std::unique_ptr<fcitx::EventSourceTime> flushEvent_;
-  std::unique_ptr<fcitx::EventSourceTime> gamePollEvent_;
-  std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>>
-      contextCreatedWatcher_;
-  std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>> commitWatcher_;
-  std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>>
-      commitWithCursorWatcher_;
-  std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>> keyWatcher_;
-  std::unique_ptr<InputCounterDBus> dbusObject_;
+  Timer flushTimer_;
+  Timer gamePollTimer_;
+  std::array<EventWatcher, 4> watchers_;
+  std::unique_ptr<DBusService> dbusService_;
 };
 
 } // namespace inputcounter
 
-#endif // FCITX5_INPUT_COUNTER_INPUT_COUNTER_H
+#endif // FCITX5_INPUT_COUNTER_ADDON_H

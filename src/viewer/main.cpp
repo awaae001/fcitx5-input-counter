@@ -9,11 +9,11 @@
 
 #include <fcitx-utils/i18n.h>
 
-#include "main_window.h"
+#include "viewer/main_window.h"
 
 int main(int argc, char *argv[]) {
   std::setlocale(LC_ALL, "");
-  fcitx::registerDomain("fcitx5-input-counter", INPUT_COUNTER_LOCALEDIR);
+  fcitx::registerDomain(FCITX_GETTEXT_DOMAIN, INPUT_COUNTER_LOCALEDIR);
 
   QApplication app(argc, argv);
   QApplication::setApplicationName(

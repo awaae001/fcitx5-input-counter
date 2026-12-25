@@ -2,54 +2,20 @@
 
 //! Exercises buffered database management.
 
-#include "database_manager.h"
+#include "core/database_manager.h"
 
-#include <cstdlib>
-#include <filesystem>
-#include <stdexcept>
-#include <string>
+#include "test_support.h"
 
 namespace {
 
 using inputcounter::DatabaseManager;
 using inputcounter::hourStartOf;
-
-void require(bool condition, const char *message) {
-  if (!condition) {
-    throw std::runtime_error(message);
-  }
-}
-
-class TemporaryDatabase final {
-public:
-  TemporaryDatabase() {
-    auto pattern = (std::filesystem::temp_directory_path() /
-                    "fcitx5-input-counter-test-XXXXXX")
-                       .string();
-    const auto *directory = ::mkdtemp(pattern.data());
-    if (directory == nullptr) {
-      throw std::runtime_error("could not create temporary test directory");
-    }
-    directory_ = directory;
-  }
-
-  ~TemporaryDatabase() {
-    std::error_code error;
-    std::filesystem::remove_all(directory_, error);
-  }
-
-  TemporaryDatabase(const TemporaryDatabase &) = delete;
-  TemporaryDatabase &operator=(const TemporaryDatabase &) = delete;
-
-  std::string path() const { return (directory_ / "stats.db").string(); }
-
-private:
-  std::filesystem::path directory_;
-};
+using inputcounter::test::require;
+using inputcounter::test::TemporaryDirectory;
 
 void aggregates_counts_by_hour() {
-  TemporaryDatabase database;
-  DatabaseManager manager(database.path());
+  TemporaryDirectory directory;
+  DatabaseManager manager(directory.databasePath());
 
   manager.recordChars(3599, 2);
   manager.recordChars(3601, 3);
@@ -65,8 +31,8 @@ void aggregates_counts_by_hour() {
 }
 
 void flushes_each_count_once() {
-  TemporaryDatabase database;
-  DatabaseManager manager(database.path());
+  TemporaryDirectory directory;
+  DatabaseManager manager(directory.databasePath());
 
   manager.recordChars(3600, 5);
   manager.flush();
@@ -77,8 +43,8 @@ void flushes_each_count_once() {
 }
 
 void ignores_zero_counts() {
-  TemporaryDatabase database;
-  DatabaseManager manager(database.path());
+  TemporaryDirectory directory;
+  DatabaseManager manager(directory.databasePath());
 
   manager.recordChars(3600, 0);
   manager.flush();

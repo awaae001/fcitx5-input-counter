@@ -14,12 +14,6 @@ msgstr "排除游戏原始按键"
 msgid "Do not count raw keys or input method commits from detected game input contexts."
 msgstr "不统计已识别游戏输入上下文中的原始按键和输入法提交文本。"
 
-msgid "Steam game AppIDs"
-msgstr "Steam 游戏 AppID"
-
-msgid "Separate AppIDs with commas or whitespace; leave empty to select all games."
-msgstr "AppID 用逗号或空白分隔；留空表示全部游戏。"
-
 msgid "Steam status fallback"
 msgstr "Steam 运行状态兜底"
 
@@ -56,15 +50,9 @@ msgid "Detected that {0} (AppID: {1}) has started."
 msgstr "检测到 {0}（AppID：{1}）已启动。"
 
 msgid ""
-"Committed characters are counted by hour and stored locally; no text is "
+"Committed graphemes are counted by hour and stored locally; no text is "
 "retained."
 msgstr "按小时统计已上屏字数并本地保存，不保留输入内容。"
-
-msgid "Could not open the statistics database: %1"
-msgstr "无法打开统计数据库：%1"
-
-msgid "Overview"
-msgstr "概览"
 
 msgid "Total"
 msgstr "总计"
