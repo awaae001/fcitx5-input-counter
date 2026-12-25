@@ -5,9 +5,7 @@
 
 #include <array>
 #include <cstdint>
-#include <map>
 #include <memory>
-#include <string>
 #include <string_view>
 
 #include <fcitx-utils/eventloopinterface.h>
@@ -17,8 +15,6 @@
 #include <fcitx/instance.h>
 
 #include "addon/settings.h"
-#include "addon/steam_game_registry.h"
-#include "core/steam_games.h"
 #include "core/text_counter.h"
 
 namespace fcitx {
@@ -29,6 +25,7 @@ namespace inputcounter {
 
 class DatabaseManager;
 class DBusService;
+class GameInputFilter;
 class StatisticsBackend;
 
 class Addon final : public fcitx::AddonInstance {
@@ -51,33 +48,21 @@ private:
   EventWatcher watchCommits(fcitx::EventType type);
 
   void count(fcitx::InputContext *inputContext, std::string_view text);
-  void refreshSteamGames();
-  void notifySteamGameStarted(const std::string &id, const std::string &name);
-  void promptForSteamGame(const std::string &id, const std::string &name);
-  void decideSteamGame(const std::string &id, SteamGameDecision decision);
-  bool excludeGameInput(fcitx::InputContext *inputContext) const;
+  void identifyFocused();
   void flush();
   void addStatusActions(fcitx::InputContext *inputContext);
 
   fcitx::Instance *instance_;
   Settings settings_;
-  SteamGameRegistry steamGames_;
   TextCounter textCounter_;
-  bool steamGameRunning_ = false;
-  std::map<std::string, std::string> detectedSteamGames_;
-  ProgramNames gamePrograms_;
-  std::map<std::string, std::uint32_t> gamePrompts_;
-  std::shared_ptr<bool> notificationCallbacksAlive_ =
-      std::make_shared<bool>(true);
-  fcitx::AddonInstance *notifications_ = nullptr;
   std::unique_ptr<DatabaseManager> database_;
   std::unique_ptr<StatisticsBackend> statistics_;
+  std::unique_ptr<GameInputFilter> gameFilter_;
   fcitx::SimpleAction action_;
   fcitx::SimpleAction pauseAction_;
   bool paused_ = false;
   Timer flushTimer_;
-  Timer gamePollTimer_;
-  std::array<EventWatcher, 4> watchers_;
+  std::array<EventWatcher, 5> watchers_;
   std::unique_ptr<DBusService> dbusService_;
 };
 

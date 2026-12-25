@@ -12,6 +12,7 @@
 
 #include <fcitx-utils/misc.h>
 
+#include "common/game_types.h"
 #include "common/statistics_types.h"
 
 namespace inputcounter {
@@ -34,11 +35,18 @@ public:
 
   void reset();
 
+  const GameRecords &games() const { return games_; }
+
+  void setGame(const std::string &id, const GameRecord &game);
+
+  void removeGame(const std::string &id);
+
 private:
   void persistChars(std::int64_t hourStart, std::uint64_t chars);
 
   fcitx::UniqueCPtr<sqlite3, sqlite3_close> db_;
   std::map<std::int64_t, std::uint64_t> pending_;
+  GameRecords games_;
 };
 
 }

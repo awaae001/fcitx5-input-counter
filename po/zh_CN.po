@@ -14,12 +14,6 @@ msgstr "排除游戏原始按键"
 msgid "Do not count raw keys or input method commits from detected game input contexts."
 msgstr "不统计已识别游戏输入上下文中的原始按键和输入法提交文本。"
 
-msgid "Steam status fallback"
-msgstr "Steam 运行状态兜底"
-
-msgid "Use Steam game running status when the input program cannot be identified."
-msgstr "无法识别输入程序时，使用 Steam 游戏运行状态作为过滤依据。"
-
 msgid "Pause counting"
 msgstr "暂停计数"
 
@@ -34,20 +28,26 @@ msgstr "临时停止统计输入；暂停状态仅保存在内存中，重启 Fc
 msgid "Is this a game?"
 msgstr "这是游戏吗？"
 
-msgid "Steam detected {0} (AppID: {1}). Is it a game?"
-msgstr "Steam 检测到 {0}（AppID：{1}）。这是游戏吗？"
+msgid "Steam started {0} (AppID: {1}). Is it a game?"
+msgstr "Steam 启动了 {0}（AppID：{1}）。这是游戏吗？"
 
 msgid "Yes, this is a game"
 msgstr "是，这是游戏"
 
-msgid "No, ignore"
-msgstr "否，忽略"
+msgid "No, count it"
+msgstr "不是，照常计数"
 
-msgid "Game detected"
-msgstr "检测到游戏"
+msgid "Unknown program"
+msgstr "无法识别程序"
 
-msgid "Detected that {0} (AppID: {1}) has started."
-msgstr "检测到 {0}（AppID：{1}）已启动。"
+msgid "The input context cannot tell whether this is your game."
+msgstr "IC 无法确认这个是否是您的游戏"
+
+msgid "My work!"
+msgstr "我的工作！"
+
+msgid "Yes, a game"
+msgstr "是的，游戏"
 
 msgid ""
 "Committed graphemes are counted by hour and stored locally; no text is "
@@ -128,6 +128,24 @@ msgstr "为什么会有上限？"
 
 msgid "Refresh"
 msgstr "刷新"
+
+msgid "Games"
+msgstr "游戏"
+
+msgid "Game"
+msgstr "游戏"
+
+msgid "AppID"
+msgstr "AppID"
+
+msgid "Forget"
+msgstr "删除记录"
+
+msgid "Manage all your registered games here: remove / view"
+msgstr "在这里管理您登记的所有游戏，删除 / 查看"
+
+msgid "Failed to access games: %1"
+msgstr "读写游戏记录失败：%1"
 
 msgid "Clear all"
 msgstr "清零"

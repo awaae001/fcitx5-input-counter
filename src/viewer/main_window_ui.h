@@ -53,6 +53,7 @@ struct MainWindowUi final {
   QLabel &unavailableLabel;
   QLabel &connectionLabel;
   QPushButton &refreshButton;
+  QPushButton &gamesButton;
   QPushButton &clearButton;
   QShortcut &refreshShortcut;
 };

@@ -4,8 +4,6 @@
 #define FCITX5_INPUT_COUNTER_STEAM_GAMES_H
 
 #include <filesystem>
-#include <functional>
-#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -13,20 +11,16 @@
 
 namespace inputcounter {
 
-using ProgramNames = std::set<std::string, std::less<>>;
-
-using RunningSteamGames = std::map<std::string, ProgramNames>;
-
 std::optional<std::string> steamIdFromEnvironment(std::string_view environment);
 
-RunningSteamGames
-runningSteamGames(const std::filesystem::path &proc = "/proc");
+/// Finds the Steam games that own a running process of this name. Child
+/// processes inherit the game's environment, so they are found as well. Only
+/// the environment of processes with a matching name is read.
+std::set<std::string>
+steamIdsForProgram(std::string_view program,
+                   const std::filesystem::path &proc = "/proc");
 
 std::string steamGameName(const std::string &id);
-
-bool shouldExcludeGameInput(std::string_view program,
-                            const ProgramNames &gamePrograms, bool enabled,
-                            bool running, bool unknownFallback);
 
 }
 

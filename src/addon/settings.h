@@ -28,15 +28,6 @@ FCITX_CONFIGURATION(
         {},
         {_("Do not count raw keys or input method commits from detected game "
            "input contexts.")}};
-    TooltipOption<bool> steamUnknownProgramFallback{
-        this,
-        "SteamUnknownProgramFallback",
-        _("Steam status fallback"),
-        true,
-        {},
-        {},
-        {_("Use Steam game running status when the input program cannot be "
-           "identified.")}};
 
     void reload() { fcitx::readAsIni(*this, kConfigPath); }
 

@@ -3,44 +3,141 @@ name: CI
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    name: Check & Build Linux
-    runs-on: ubuntu-26.04
+  test:
+    name: Test (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-26.04
+          - arch: aarch64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
+      - uses: actions/checkout@v6
+
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            build-essential cmake pkg-config \
+            build-essential cmake ninja-build pkg-config \
             libfcitx5core-dev libfcitx5utils-dev fcitx5-modules-dev \
             qt6-base-dev libsqlite3-dev libicu-dev gettext
 
-      - uses: actions/checkout@v6
-
       - name: Configure (Debug)
-        run: cmake -B build-check -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+        run: cmake --preset debug
 
       - name: Build (Debug)
-        run: cmake --build build-check -j "$(nproc)"
+        run: cmake --build --preset debug -j "$(nproc)"
 
       - name: Run tests
-        run: ctest --test-dir build-check --output-on-failure
+        run: ctest --preset debug
 
-      - name: Configure (Release)
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+  package-deb:
+    name: Package .deb (${{ matrix.arch }})
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
-      - name: Build (Release)
-        run: cmake --build build -j "$(nproc)"
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build pkg-config dpkg-dev \
+            libfcitx5core-dev libfcitx5utils-dev fcitx5-modules-dev \
+            qt6-base-dev libsqlite3-dev libicu-dev gettext
 
-      - name: Install to staging
-        # fcitx5 的 install DESTINATION 是绝对路径，--prefix 对其无效，
-        # 必须用 DESTDIR 才能把文件收进 staging/
-        run: DESTDIR="$GITHUB_WORKSPACE/staging" cmake --install build
+      - name: Compute package version
+        id: version
+        run: |
+          version=$(git describe --long --tags --abbrev=7 |
+            sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Upload artifact
+      - name: Build
+        run: |
+          cmake --preset release
+          cmake --build --preset release -j "$(nproc)"
+          DESTDIR="$PWD/staging" cmake --install build-release
+
+      - name: Package .deb
+        run: |
+          bash packaging/deb/build-deb.sh \
+            "${{ steps.version.outputs.version }}" \
+            "${{ matrix.arch }}" \
+            "$PWD/staging" \
+            "$PWD/dist"
+
+      - name: Upload .deb
         uses: actions/upload-artifact@v6
         with:
-          name: fcitx5-input-counter-linux
-          path: staging/
+          name: fcitx5-input-counter-deb-${{ matrix.arch }}
+          path: dist/*.deb
+          if-no-files-found: error
+
+  package-arch:
+    name: Package Arch (${{ matrix.arch }})
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-26.04
+            container: archlinux:base-devel
+          - arch: aarch64
+            runner: ubuntu-26.04-arm
+            container: menci/archlinuxarm:base-devel
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    steps:
+      - name: Install dependencies
+        shell: bash
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm --needed \
+            git cmake ninja fcitx5 qt6-base icu sqlite gettext
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Compute package version
+        id: version
+        shell: bash
+        run: |
+          version=$(git describe --long --tags --abbrev=7 |
+            sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Package Arch package
+        shell: bash
+        run: |
+          bash packaging/arch/build-pkg.sh \
+            "${{ steps.version.outputs.version }}" \
+            "$PWD/dist"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v6
+        with:
+          name: fcitx5-input-counter-arch-${{ matrix.arch }}
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error

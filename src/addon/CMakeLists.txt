@@ -1,8 +1,8 @@
 add_library(inputcounter MODULE
     addon.cpp
     dbus_service.cpp
+    game_input_filter.cpp
     main.cpp
-    steam_game_registry.cpp
 )
 set_target_properties(inputcounter PROPERTIES PREFIX "")
 target_compile_definitions(inputcounter PRIVATE

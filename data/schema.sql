@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS stats(
+  hour INTEGER PRIMARY KEY,
+  chars INTEGER NOT NULL CHECK(chars >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS games(
+  app_id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  is_game INTEGER NOT NULL CHECK(is_game IN (0, 1))
+);
+
+PRAGMA user_version = 2;

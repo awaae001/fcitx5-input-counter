@@ -7,6 +7,7 @@
 #include <fcitx-utils/dbus/objectvtable.h>
 
 #include "common/dbus_protocol.h"
+#include "core/database_manager.h"
 #include "core/statistics_backend.h"
 
 namespace inputcounter {
@@ -48,6 +49,24 @@ DBusService::getBucketCounts(const std::vector<Bucket> &buckets) {
 
 void DBusService::reset() {
   translateErrors([this] { backend_.reset(); });
+}
+
+std::vector<DBusService::Game> DBusService::getGames() {
+  std::vector<Game> result;
+  for (const auto &[id, game] : database_.games()) {
+    result.emplace_back(id, game.name, game.isGame);
+  }
+  return result;
+}
+
+void DBusService::setGame(const std::string &id, bool isGame) {
+  translateErrors([this, &id, isGame] {
+    database_.setGame(id, {database_.games().at(id).name, isGame});
+  });
+}
+
+void DBusService::removeGame(const std::string &id) {
+  translateErrors([this, &id] { database_.removeGame(id); });
 }
 
 }

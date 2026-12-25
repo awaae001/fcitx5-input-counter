@@ -2,11 +2,9 @@
 
 English | [简体中文](README.zh-CN.md)
 
-An Fcitx5 addon that counts committed Unicode extended grapheme clusters and stores hourly totals in a local SQLite database.
+Daily input counting for Fcitx5: keep track of how much you type.
 
-The addon adds an `Input Counter` button to the Fcitx status area. Clicking it opens a Qt viewer window that shows totals (total / today / last 24 hours / last 7 days) and bar charts for the last 24 hours, 7 days, 30 days, 12 months, or all recorded years.Seven-day data uses six-hour bars.
-
-A custom chart accepts a start time, end time, and scale from one hour through one month. The viewer can also clear all recorded statistics.
+An Fcitx5 addon that adds an `Input Counter` button to the Fcitx status area, with a built-in Qt statistics window.
 
 - Counts `InputContextCommitString` and `InputContextCommitStringWithCursor` events emitted by Fcitx input methods.
 - Counts printable keys that Fcitx forwards directly to applications, including ordinary English input.
@@ -15,13 +13,15 @@ A custom chart accepts a start time, end time, and scale from one hour through o
 
 ## Game input exclusion
 
-Game input exclusion is enabled by default. Printable raw keys and input-methodcommits from a recognized game input context are not counted. It never consumes or modifies application key events.
+Game input exclusion is enabled by default. Printable raw keys and input method commits from a recognized game input context are not counted, so playing games does not skew your statistics. It never consumes or modifies application key events.
 
-- Every process carrying a game's Steam AppID contributes its executable names; these are matched exactly against Fcitx's input-context program name. Multiple processes and windows of one game are therefore supported.
-- Switching to a recognized browser, chat client, or other non-game application restores normal counting even while the game remains open in the background.
-- If the input-context program name is empty, a matching running Steam game excludes that context as a fallback. This fallback can be disabled.
+- When an input context gains focus, the addon looks for running processes with the same program name and reads the Steam AppID from their environment. No other process environment is read, and nothing is polled in the background.
+- The first time you type in a Steam app, a notification asks whether it is a game. Once confirmed, the game and every program it starts are excluded. Other applications are counted as usual while the game is running.
+- If the input context has no program name, a notification asks whether it is your game. That answer lasts until the input context is closed.
+- Until you answer, input is counted. Dismissed questions are not repeated until Fcitx restarts.
+- Answers are stored in the statistics database. Use the `Games` button in the statistics window to change or forget them.
 
-Settings are available in the Fcitx addon configuration, or in `~/.config/fcitx5/conf/inputcounter.conf` (`$XDG_CONFIG_HOME` is respected):
+Settings are available in the Fcitx addon configuration, or in `~/.config/fcitx5/conf/inputcounter.conf` (`$XDG_CONFIG_HOME` is respected).
 
 To identify a program, focus its input field and inspect `focus:1` in:
 
@@ -58,7 +58,7 @@ sudo cmake --install build-release
 fcitx5 -r
 ```
 
-## Development
+To build for development:
 
 ```sh
 cmake --preset debug
@@ -74,4 +74,4 @@ ctest --preset debug
 | `src/viewer` | Qt statistics viewer |
 | `tests` | Unit tests |
 
-Code is formatted with `clang-format` using the repository's `.clang-format`.
+Please format code with `clang-format` using the repository's `.clang-format`.

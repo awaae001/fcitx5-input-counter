@@ -6,6 +6,7 @@
 #include <cstddef>
 
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QKeySequence>
 #include <QLabel>
 #include <QMainWindow>
@@ -124,9 +125,20 @@ MainWindowUi buildUi(QMainWindow &window) {
   refreshButton->setToolTip(refreshKeys.toString());
   auto *refreshShortcut = new QShortcut(refreshKeys, &window);
 
+  auto *gamesButton = new QPushButton(
+      QIcon::fromTheme(QStringLiteral("applications-games")), {}, central);
+  if (gamesButton->icon().isNull()) {
+    gamesButton->setText(QStringLiteral("G"));
+  }
+  gamesButton->setToolTip(_("Games"));
+  gamesButton->setAccessibleName(_("Games"));
+
   auto *clearButton =
       new QPushButton(window.style()->standardIcon(QStyle::SP_TrashIcon),
                       _("Clear all"), central);
+
+  const auto side = clearButton->sizeHint().height();
+  gamesButton->setFixedSize(side, side);
 
   auto *unavailableLabel = new QLabel(_("Data unavailable"), central);
   unavailableLabel->setForegroundRole(QPalette::PlaceholderText);
@@ -142,7 +154,11 @@ MainWindowUi buildUi(QMainWindow &window) {
   sidePanel->addWidget(unavailableLabel);
   sidePanel->addStretch(1);
   sidePanel->addWidget(refreshButton);
-  sidePanel->addWidget(clearButton);
+  auto *bottomRow = new QHBoxLayout;
+  bottomRow->setSpacing(6);
+  bottomRow->addWidget(gamesButton);
+  bottomRow->addWidget(clearButton, 1);
+  sidePanel->addLayout(bottomRow);
 
   auto *sideWidget = new QWidget(central);
   sideWidget->setLayout(sidePanel);
@@ -157,7 +173,7 @@ MainWindowUi buildUi(QMainWindow &window) {
   window.resize(900, 400);
 
   return {overview,       charts,       *unavailableLabel, *connectionLabel,
-          *refreshButton, *clearButton, *refreshShortcut};
+          *refreshButton, *gamesButton, *clearButton,      *refreshShortcut};
 }
 
 }

@@ -20,6 +20,7 @@
 #include "viewer/bar_chart_widget.h"
 #include "viewer/chart_range.h"
 #include "viewer/custom_range_dialog.h"
+#include "viewer/games_dialog.h"
 #include "viewer/main_window_ui.h"
 #include "viewer/statistics_client.h"
 #include "viewer/statistics_snapshot.h"
@@ -71,6 +72,8 @@ MainWindow::MainWindow(QWidget *parent)
           &MainWindow::refresh);
   connect(&ui_->clearButton, &QPushButton::clicked, this,
           &MainWindow::confirmReset);
+  connect(&ui_->gamesButton, &QPushButton::clicked, this,
+          [this] { GamesDialog(*client_, this).exec(); });
   connect(&ui_->charts.customButton, &QPushButton::clicked, this,
           &MainWindow::editCustomRange);
   connect(&ui_->charts.tabs, &QTabBar::currentChanged, this,
@@ -171,7 +174,7 @@ void MainWindow::confirmReset() {
 
   operationPending_ = true;
   setBusy(true);
-  client_->reset([this](ResetResult result) {
+  client_->reset([this](ActionResult result) {
     if (const auto *error = std::get_if<QString>(&result)) {
       QMessageBox::warning(
           this, _("Clear all statistics"),

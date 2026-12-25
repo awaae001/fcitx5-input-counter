@@ -10,6 +10,7 @@ target_link_libraries(inputcounter-viewer-core PUBLIC
 add_executable(fcitx5-input-counter-viewer
     bar_chart_widget.cpp
     custom_range_dialog.cpp
+    games_dialog.cpp
     main.cpp
     main_window.cpp
     main_window_ui.cpp

@@ -58,6 +58,27 @@ void rounds_pre_epoch_timestamps_down() {
           "aligned pre-epoch timestamp changed hour");
 }
 
+void remembers_games() {
+  TemporaryDirectory directory;
+  {
+    DatabaseManager manager(directory.databasePath());
+    manager.setGame("413150", {"Stardew Valley", false});
+    manager.setGame("413150", {"Stardew Valley", true});
+    manager.setGame("365450", {"Hacknet", false});
+    manager.setGame("1", {"", true});
+    manager.removeGame("1");
+    manager.reset();
+  }
+
+  const DatabaseManager manager(directory.databasePath());
+  const auto &games = manager.games();
+  require(games.size() == 2, "wrong games were stored");
+  require(games.at("413150").isGame &&
+              games.at("413150").name == "Stardew Valley",
+          "changed decision was not stored");
+  require(!games.at("365450").isGame, "ignored game was not stored");
+}
+
 }
 
 int main() {
@@ -65,4 +86,5 @@ int main() {
   flushes_each_count_once();
   ignores_zero_counts();
   rounds_pre_epoch_timestamps_down();
+  remembers_games();
 }

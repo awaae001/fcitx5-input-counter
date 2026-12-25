@@ -65,6 +65,8 @@ void callAsync(StatisticsClient &client, const char *method,
       });
 }
 
+std::monostate ignoreReply(const QVariantList &) { return {}; }
+
 }
 
 StatisticsClient::StatisticsClient(QObject *parent) : QObject(parent) {
@@ -99,9 +101,39 @@ void StatisticsClient::getBucketCounts(
       });
 }
 
-void StatisticsClient::reset(std::function<void(ResetResult)> callback) {
-  callAsync(*this, "Reset", {}, std::move(callback),
-            [](const QVariantList &) { return std::monostate{}; });
+void StatisticsClient::reset(std::function<void(ActionResult)> callback) {
+  callAsync(*this, "Reset", {}, std::move(callback), ignoreReply);
+}
+
+void StatisticsClient::getGames(std::function<void(GamesResult)> callback) {
+  callAsync(*this, "GetGames", {}, std::move(callback),
+            [](const QVariantList &values) {
+              GameRecords games;
+              const auto argument = values[0].value<QDBusArgument>();
+              argument.beginArray();
+              while (!argument.atEnd()) {
+                QString id;
+                QString name;
+                bool isGame = false;
+                argument.beginStructure();
+                argument >> id >> name >> isGame;
+                argument.endStructure();
+                games.insert_or_assign(id.toStdString(),
+                                       GameRecord{name.toStdString(), isGame});
+              }
+              argument.endArray();
+              return games;
+            });
+}
+
+void StatisticsClient::setGame(const QString &id, bool isGame,
+                               std::function<void(ActionResult)> callback) {
+  callAsync(*this, "SetGame", {id, isGame}, std::move(callback), ignoreReply);
+}
+
+void StatisticsClient::removeGame(const QString &id,
+                                  std::function<void(ActionResult)> callback) {
+  callAsync(*this, "RemoveGame", {id}, std::move(callback), ignoreReply);
 }
 
 }

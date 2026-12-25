@@ -5,6 +5,8 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <set>
+#include <string>
 #include <string_view>
 
 #include "test_support.h"
@@ -12,12 +14,9 @@
 namespace {
 
 using namespace std::string_view_literals;
-using inputcounter::ProgramNames;
-using inputcounter::RunningSteamGames;
-using inputcounter::runningSteamGames;
-using inputcounter::shouldExcludeGameInput;
 using inputcounter::steamGameName;
 using inputcounter::steamIdFromEnvironment;
+using inputcounter::steamIdsForProgram;
 using inputcounter::test::require;
 using inputcounter::test::TemporaryDirectory;
 
@@ -40,50 +39,36 @@ void detects_id_in_environment() {
           "truncated environment accepted");
 }
 
-void excludes_only_running_games() {
-  const ProgramNames programs{"StardewModdingAPI"};
-  require(
-      shouldExcludeGameInput("StardewModdingAPI", programs, true, true, true),
-      "game input not excluded");
-  require(
-      !shouldExcludeGameInput("StardewModdingAPI", programs, true, false, true),
-      "stopped game excluded input");
-  require(!shouldExcludeGameInput("zen-browser", programs, true, true, true),
-          "chat input excluded while game was running");
-  require(!shouldExcludeGameInput("StardewModdingAPI-helper", programs, true,
-                                  true, true),
-          "program matched by substring");
-  require(shouldExcludeGameInput("", programs, true, true, true),
-          "unknown program fallback failed");
-  require(!shouldExcludeGameInput("", programs, true, true, false),
-          "disabled fallback still filtered");
-  require(!shouldExcludeGameInput("", programs, true, false, true),
-          "unknown program filtered without game");
-  require(
-      !shouldExcludeGameInput("StardewModdingAPI", programs, false, true, true),
-      "master switch ignored");
-}
-
-void collects_programs_of_every_process() {
+void finds_games_by_program_name() {
   const TemporaryDirectory proc;
+  using Ids = std::set<std::string>;
+  const auto find = [&proc](std::string_view program) {
+    return steamIdsForProgram(program, proc.path());
+  };
   writeFile(proc.path() / "123/environ", kGameEnvironment);
   writeFile(proc.path() / "123/comm", "StardewValley\n");
   writeFile(proc.path() / "123/cmdline",
-            "/games/StardewValley\0--launch-option\0"sv);
+            "/games/Stardew Valley.exe\0--launch-option\0"sv);
   std::filesystem::create_symlink("/games/runtime/mono",
                                   proc.path() / "123/exe");
+  // A child process of the game, and the same program started by another one.
   writeFile(proc.path() / "124/environ", kGameEnvironment);
-  writeFile(proc.path() / "124/comm", "StardewModdingAPI\n");
-  writeFile(proc.path() / "125/environ", "X=abc\0"sv);
-  writeFile(proc.path() / "125/comm", "zen-browser\n");
-  writeFile(proc.path() / "126/environ", kGameEnvironment);
-  writeFile(proc.path() / "126/comm", "Web Content\n");
+  writeFile(proc.path() / "124/comm", "xterm\n");
+  writeFile(proc.path() / "125/environ", "SteamAppId=365450\0"sv);
+  writeFile(proc.path() / "125/comm", "xterm\n");
+  writeFile(proc.path() / "126/environ", "X=abc\0"sv);
+  writeFile(proc.path() / "126/comm", "zen\n");
 
-  require(runningSteamGames(proc.path()) ==
-              RunningSteamGames{
-                  {"413150", {"StardewModdingAPI", "StardewValley", "mono"}}},
-          "game processes were not collected");
-  require(runningSteamGames(proc.path() / "missing").empty(),
+  require(find("mono") == Ids{"413150"}, "executable was not matched");
+  require(find("StardewValley") == Ids{"413150"}, "comm was not matched");
+  require(find("Stardew Valley.exe") == Ids{"413150"},
+          "command name with a space was not matched");
+  require(find("xterm") == Ids{"365450", "413150"},
+          "child processes were not matched");
+  require(find("zen").empty(), "ordinary program matched a game");
+  require(find("Stardew").empty(), "program matched by substring");
+  require(find("").empty(), "empty name matched a process");
+  require(steamIdsForProgram("mono", proc.path() / "missing").empty(),
           "unavailable proc should return empty");
 }
 
@@ -108,7 +93,6 @@ void reads_name_from_configured_library() {
 
 int main() {
   detects_id_in_environment();
-  excludes_only_running_games();
-  collects_programs_of_every_process();
+  finds_games_by_program_name();
   reads_name_from_configured_library();
 }

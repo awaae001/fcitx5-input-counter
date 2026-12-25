@@ -2,6 +2,7 @@
 
 #include "core/database_manager.h"
 
+#include <cstddef>
 #include <stdexcept>
 
 #include <fcitx-utils/fs.h>
@@ -31,6 +32,11 @@ public:
     sqlite3_bind_int64(stmt_.get(), index, value);
   }
 
+  void bindText(int index, const std::string &value) {
+    sqlite3_bind_text(stmt_.get(), index, value.data(),
+                      static_cast<int>(value.size()), SQLITE_TRANSIENT);
+  }
+
   bool step() {
     const int rc = sqlite3_step(stmt_.get());
     if (rc != SQLITE_ROW) {
@@ -45,6 +51,12 @@ public:
 
   std::uint64_t columnCount(int index) const {
     return static_cast<std::uint64_t>(columnInt64(index));
+  }
+
+  std::string columnText(int index) const {
+    const auto *text = sqlite3_column_text(stmt_.get(), index);
+    return {reinterpret_cast<const char *>(text),
+            static_cast<std::size_t>(sqlite3_column_bytes(stmt_.get(), index))};
   }
 
   bool columnIsNull(int index) const {
@@ -87,6 +99,13 @@ DatabaseManager::DatabaseManager(const std::string &path) {
   // the latest counts.
   execSql(db, "PRAGMA synchronous = NORMAL");
   execSql(db, kSchemaSql);
+
+  Statement stmt(db, "SELECT app_id, name, is_game FROM games");
+  while (stmt.step()) {
+    games_.insert_or_assign(
+        stmt.columnText(0),
+        GameRecord{stmt.columnText(1), stmt.columnInt64(2) != 0});
+  }
 }
 
 void DatabaseManager::recordChars(std::int64_t unixSeconds,
@@ -156,6 +175,24 @@ void DatabaseManager::reset() {
   // Delete durable state first so a failed DELETE leaves pending data intact.
   execSql(db_.get(), "DELETE FROM stats");
   pending_.clear();
+}
+
+void DatabaseManager::setGame(const std::string &id, const GameRecord &game) {
+  Statement stmt(db_.get(),
+                 "INSERT OR REPLACE INTO games(app_id, name, is_game) "
+                 "VALUES(?1, ?2, ?3)");
+  stmt.bindText(1, id);
+  stmt.bindText(2, game.name);
+  stmt.bindInt64(3, game.isGame ? 1 : 0);
+  stmt.step();
+  games_.insert_or_assign(id, game);
+}
+
+void DatabaseManager::removeGame(const std::string &id) {
+  Statement stmt(db_.get(), "DELETE FROM games WHERE app_id = ?1");
+  stmt.bindText(1, id);
+  stmt.step();
+  games_.erase(id);
 }
 
 }

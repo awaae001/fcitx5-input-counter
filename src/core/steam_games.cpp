@@ -53,14 +53,17 @@ private:
   std::string buffer_;
 };
 
-void addProgram(ProgramNames &programs, std::string_view rawName) {
-  const auto name = fcitx::stringutils::trimView(rawName);
-  const auto isSeparator = [](char character) {
-    return character == ',' || fcitx::charutils::isspace(character);
-  };
-  if (!name.empty() && std::none_of(name.begin(), name.end(), isSeparator)) {
-    programs.emplace(name);
+bool runsProgram(const std::filesystem::path &process, std::string_view program,
+                 BoundedReader &reader) {
+  if (const auto executable = fcitx::fs::readlink(process / "exe");
+      executable && fcitx::fs::baseName(*executable) == program) {
+    return true;
   }
+  if (fcitx::stringutils::trimView(reader.read(process / "comm")) == program) {
+    return true;
+  }
+  const auto command = reader.read(process / "cmdline");
+  return fcitx::fs::baseName(command.substr(0, command.find('\0'))) == program;
 }
 
 std::vector<std::string> vdfValues(std::string_view text,
@@ -136,8 +139,12 @@ steamIdFromEnvironment(std::string_view environment) {
   return std::nullopt;
 }
 
-RunningSteamGames runningSteamGames(const std::filesystem::path &proc) {
-  RunningSteamGames result;
+std::set<std::string> steamIdsForProgram(std::string_view program,
+                                         const std::filesystem::path &proc) {
+  std::set<std::string> result;
+  if (program.empty()) {
+    return result;
+  }
   BoundedReader reader(kMaximumEnvironment);
   std::error_code error;
   std::filesystem::directory_iterator it(proc, error);
@@ -148,21 +155,12 @@ RunningSteamGames runningSteamGames(const std::filesystem::path &proc) {
       continue;
     }
     struct stat status{};
-    if (::stat(process.c_str(), &status) != 0 || status.st_uid != ::getuid()) {
+    if (::stat(process.c_str(), &status) != 0 || status.st_uid != ::getuid() ||
+        !runsProgram(process, program, reader)) {
       continue;
     }
-    const auto id = steamIdFromEnvironment(reader.read(process / "environ"));
-    if (!id) {
-      continue;
-    }
-
-    auto &programs = result[*id];
-    addProgram(programs, reader.read(process / "comm"));
-    const auto command = reader.read(process / "cmdline");
-    addProgram(programs,
-               fcitx::fs::baseName(command.substr(0, command.find('\0'))));
-    if (const auto executable = fcitx::fs::readlink(process / "exe")) {
-      addProgram(programs, fcitx::fs::baseName(*executable));
+    if (auto id = steamIdFromEnvironment(reader.read(process / "environ"))) {
+      result.insert(*std::move(id));
     }
   }
   return result;
@@ -179,15 +177,6 @@ std::string steamGameName(const std::string &id) {
     }
   }
   return {};
-}
-
-bool shouldExcludeGameInput(std::string_view program,
-                            const ProgramNames &gamePrograms, bool enabled,
-                            bool running, bool unknownFallback) {
-  if (!enabled || !running) {
-    return false;
-  }
-  return program.empty() ? unknownFallback : gamePrograms.contains(program);
 }
 
 }

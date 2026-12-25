@@ -11,6 +11,7 @@
 #include <QObject>
 #include <QString>
 
+#include "common/game_types.h"
 #include "common/statistics_types.h"
 #include "viewer/statistics_snapshot.h"
 
@@ -20,7 +21,9 @@ using SummaryResult = std::variant<StatisticsSummary, QString>;
 
 using BucketResult = std::variant<std::vector<std::uint64_t>, QString>;
 
-using ResetResult = std::variant<std::monostate, QString>;
+using GamesResult = std::variant<GameRecords, QString>;
+
+using ActionResult = std::variant<std::monostate, QString>;
 
 class StatisticsClient final : public QObject {
 public:
@@ -32,7 +35,15 @@ public:
   void getBucketCounts(const std::vector<TimeRange> &ranges,
                        std::function<void(BucketResult)> callback);
 
-  void reset(std::function<void(ResetResult)> callback);
+  void reset(std::function<void(ActionResult)> callback);
+
+  void getGames(std::function<void(GamesResult)> callback);
+
+  void setGame(const QString &id, bool isGame,
+               std::function<void(ActionResult)> callback);
+
+  void removeGame(const QString &id,
+                  std::function<void(ActionResult)> callback);
 };
 
 }
