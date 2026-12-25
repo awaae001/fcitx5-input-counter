@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Implements Steam game detection from procfs and local Steam libraries.
-
 #include "core/steam_games.h"
 
 #include <algorithm>
@@ -32,13 +30,10 @@ bool isValidId(std::string_view id) {
          std::all_of(id.begin(), id.end(), fcitx::charutils::isdigit);
 }
 
-/// Reads files into one reused buffer, truncating them to its capacity.
 class BoundedReader final {
 public:
   explicit BoundedReader(std::size_t capacity) : buffer_(capacity, '\0') {}
 
-  /// Returns the file's leading bytes, or an empty view when unreadable.
-  ///
   /// The view is invalidated by the next call.
   std::string_view read(const std::filesystem::path &path) {
     const auto file = fcitx::StandardPaths::openPath(path);
@@ -58,8 +53,6 @@ private:
   std::string buffer_;
 };
 
-/// Adds a program name unless it cannot be stored in the comma-separated
-/// registry.
 void addProgram(ProgramNames &programs, std::string_view rawName) {
   const auto name = fcitx::stringutils::trimView(rawName);
   const auto isSeparator = [](char character) {
@@ -70,7 +63,6 @@ void addProgram(ProgramNames &programs, std::string_view rawName) {
   }
 }
 
-/// Returns every non-empty string stored under key in Valve's VDF format.
 std::vector<std::string> vdfValues(std::string_view text,
                                    std::string_view key) {
   std::vector<std::string> values;
@@ -97,7 +89,6 @@ std::vector<std::string> vdfValues(std::string_view text,
   return values;
 }
 
-/// Returns the default Steam directories plus all configured libraries.
 std::set<std::filesystem::path> steamLibraries() {
   std::set<std::filesystem::path> roots{
       fcitx::StandardPaths::global().userDirectory(
@@ -121,7 +112,7 @@ std::set<std::filesystem::path> steamLibraries() {
   return libraries;
 }
 
-} // namespace
+}
 
 std::optional<std::string>
 steamIdFromEnvironment(std::string_view environment) {
@@ -137,7 +128,6 @@ steamIdFromEnvironment(std::string_view environment) {
       game = entry;
     }
   }
-  // Prefer AppID: GameID may encode additional launch information.
   for (const auto id : {app, game}) {
     if (isValidId(id)) {
       return std::string(id);
@@ -200,4 +190,4 @@ bool shouldExcludeGameInput(std::string_view program,
   return program.empty() ? unknownFallback : gamePrograms.contains(program);
 }
 
-} // namespace inputcounter
+}

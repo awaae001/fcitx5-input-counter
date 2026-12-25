@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Implements the addon's versioned D-Bus statistics interface.
-
 #include "addon/dbus_service.h"
 
 #include <exception>
@@ -22,7 +20,7 @@ template <typename Function> auto translateErrors(Function &&function) {
   }
 }
 
-} // namespace
+}
 
 DBusService::Summary DBusService::getSummary(std::int64_t todayStart,
                                              std::int64_t last24HoursStart,
@@ -52,4 +50,4 @@ void DBusService::reset() {
   translateErrors([this] { backend_.reset(); });
 }
 
-} // namespace inputcounter
+}

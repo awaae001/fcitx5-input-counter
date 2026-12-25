@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Implements the modal editor for a custom chart range.
-
 #include "viewer/custom_range_dialog.h"
 
 #include <utility>
@@ -149,4 +147,4 @@ std::optional<ChartRange> chooseCustomRange(QWidget &parent,
   return selected;
 }
 
-} // namespace inputcounter
+}

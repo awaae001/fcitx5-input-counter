@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Coordinates the statistics viewer window.
-
 #include "viewer/main_window.h"
 
 #include <memory>
@@ -37,7 +35,6 @@ QString connectionText(const char *color, const char *text) {
       .arg(QString::fromLatin1(color), QString(text).toHtmlEscaped());
 }
 
-/// Builds the query for page. customRange may be null unless page is Custom.
 ChartQuery chartQuery(ChartPage page, const StatisticsSummary &summary,
                       const ChartRange *customRange, std::int64_t now) {
   switch (page) {
@@ -58,7 +55,7 @@ ChartQuery chartQuery(ChartPage page, const StatisticsSummary &summary,
   return {};
 }
 
-} // namespace
+}
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), client_(std::make_unique<StatisticsClient>()) {
@@ -78,7 +75,6 @@ MainWindow::MainWindow(QWidget *parent)
           &MainWindow::editCustomRange);
   connect(&ui_->charts.tabs, &QTabBar::currentChanged, this,
           &MainWindow::showTab);
-  // Leaving the custom chart for the still-current tab changes no index.
   connect(&ui_->charts.tabs, &QTabBar::tabBarClicked, this,
           &MainWindow::showTab);
 
@@ -151,7 +147,6 @@ void MainWindow::showTab(int index) {
 void MainWindow::editCustomRange() {
   auto selected = chooseCustomRange(*this, customRange_.get());
   if (!selected.has_value()) {
-    // Undo the toggle caused by the click.
     ui_->charts.customButton.setChecked(ui_->charts.currentPage() ==
                                         ChartPage::Custom);
     return;
@@ -231,4 +226,4 @@ void MainWindow::clearDisplay() {
   }
 }
 
-} // namespace inputcounter
+}

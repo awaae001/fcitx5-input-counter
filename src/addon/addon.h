@@ -3,8 +3,6 @@
 #ifndef FCITX5_INPUT_COUNTER_ADDON_H
 #define FCITX5_INPUT_COUNTER_ADDON_H
 
-//! Declares the Fcitx event adapter for input counting.
-
 #include <array>
 #include <cstdint>
 #include <map>
@@ -33,19 +31,13 @@ class DatabaseManager;
 class DBusService;
 class StatisticsBackend;
 
-/// Counts text handled by Fcitx, persists hourly totals in SQLite, and
-/// launches the statistics viewer from its status-area button.
 class Addon final : public fcitx::AddonInstance {
 public:
-  /// Registers the counter with a live Fcitx instance.
   explicit Addon(fcitx::AddonManager *manager);
   ~Addon() override;
 
-  /// Reloads addon settings.
   void reloadConfig() override;
-  /// Returns the settings exposed through the Fcitx configuration UI.
   const fcitx::Configuration *getConfig() const override { return &settings_; }
-  /// Applies and persists settings received from the Fcitx configuration UI.
   void setConfig(const fcitx::RawConfig &config) override;
 
 private:
@@ -53,10 +45,8 @@ private:
       std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>>;
   using Timer = std::unique_ptr<fcitx::EventSourceTime>;
 
-  /// Runs task on the event loop every intervalUsec.
   Timer repeat(std::uint64_t intervalUsec, std::uint64_t accuracyUsec,
                void (Addon::*task)());
-  /// Counts the text of every commit event of the given type.
   template <typename CommitEvent>
   EventWatcher watchCommits(fcitx::EventType type);
 
@@ -74,11 +64,8 @@ private:
   SteamGameRegistry steamGames_;
   TextCounter textCounter_;
   bool steamGameRunning_ = false;
-  /// Display names of the running Steam apps, keyed by AppID.
   std::map<std::string, std::string> detectedSteamGames_;
-  /// Executable names of the running confirmed games.
   ProgramNames gamePrograms_;
-  /// Notification ids of the unanswered prompts, keyed by AppID.
   std::map<std::string, std::uint32_t> gamePrompts_;
   std::shared_ptr<bool> notificationCallbacksAlive_ =
       std::make_shared<bool>(true);
@@ -87,7 +74,6 @@ private:
   std::unique_ptr<StatisticsBackend> statistics_;
   fcitx::SimpleAction action_;
   fcitx::SimpleAction pauseAction_;
-  /// In-memory only: pauses counting until toggled off or Fcitx restarts.
   bool paused_ = false;
   Timer flushTimer_;
   Timer gamePollTimer_;
@@ -95,6 +81,6 @@ private:
   std::unique_ptr<DBusService> dbusService_;
 };
 
-} // namespace inputcounter
+}
 
-#endif // FCITX5_INPUT_COUNTER_ADDON_H
+#endif

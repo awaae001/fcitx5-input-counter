@@ -10,4 +10,4 @@ namespace inputcounter
 
 }
 
-#endif // FCITX5_INPUT_COUNTER_EMBEDDED_SQL_H
+#endif

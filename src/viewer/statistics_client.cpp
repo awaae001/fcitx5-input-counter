@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Implements the asynchronous D-Bus client used by the viewer.
-
 #include "viewer/statistics_client.h"
 
 #include <utility>
@@ -19,7 +17,6 @@
 
 namespace inputcounter {
 
-// Found by QtDBus through argument-dependent lookup.
 QDBusArgument &operator<<(QDBusArgument &argument, const TimeRange &range) {
   argument.beginStructure();
   argument << static_cast<qlonglong>(range.start)
@@ -43,9 +40,6 @@ namespace {
 
 constexpr int kTimeoutMilliseconds = 3000;
 
-/// Calls method and passes either the decoded reply or the error to callback.
-///
-/// Destroying client drops the reply without invoking callback.
 template <typename Result, typename Decode>
 void callAsync(StatisticsClient &client, const char *method,
                const QVariantList &arguments,
@@ -71,7 +65,7 @@ void callAsync(StatisticsClient &client, const char *method,
       });
 }
 
-} // namespace
+}
 
 StatisticsClient::StatisticsClient(QObject *parent) : QObject(parent) {
   qDBusRegisterMetaType<TimeRange>();
@@ -110,4 +104,4 @@ void StatisticsClient::reset(std::function<void(ResetResult)> callback) {
             [](const QVariantList &) { return std::monostate{}; });
 }
 
-} // namespace inputcounter
+}

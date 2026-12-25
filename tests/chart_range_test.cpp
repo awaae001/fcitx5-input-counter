@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Exercises custom chart range validation and bucketing.
-
 #include "viewer/chart_range.h"
 
 #include <cstddef>
@@ -81,7 +79,6 @@ void limits_bucket_count() {
           "range over the limit was accepted");
 }
 
-/// Counting used to step through every bucket, freezing the range dialog.
 void counts_huge_ranges() {
   const auto start = at(2025, 1, 1);
   const auto end = at(9999, 1, 1);
@@ -93,7 +90,7 @@ void counts_huge_ranges() {
           "huge monthly range was miscounted");
 }
 
-} // namespace
+}
 
 int main() {
   rejects_unusable_ranges();

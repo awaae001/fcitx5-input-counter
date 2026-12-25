@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Exercises viewer-side query construction and response formatting.
-
 #include "viewer/statistics_snapshot.h"
 
 #include <cstddef>
@@ -89,7 +87,7 @@ void pairs_counts_with_labels() {
           "bar values did not match query labels");
 }
 
-} // namespace
+}
 
 int main() {
   builds_twenty_four_contiguous_hour_buckets();

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Implements the main-window layout.
-
 #include "viewer/main_window_ui.h"
 
 #include <algorithm>
@@ -28,7 +26,6 @@ namespace inputcounter {
 
 namespace {
 
-/// Adds a caption with an emphasized value below it, returning the value.
 QLabel &addValue(QVBoxLayout &layout, const char *caption) {
   if (layout.count() > 0) {
     layout.addSpacing(10);
@@ -50,7 +47,6 @@ OverviewUi buildOverview(QWidget *parent) {
   auto *layout = new QVBoxLayout(widget);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(2);
-  // Braced initialization evaluates in order, which sets the row order.
   return {*widget, addValue(*layout, _("Total")), addValue(*layout, _("Today")),
           addValue(*layout, _("Last 24 hours")),
           addValue(*layout, _("Last 7 days"))};
@@ -93,7 +89,7 @@ ChartsUi buildCharts(QWidget *parent) {
   return charts;
 }
 
-} // namespace
+}
 
 ChartPage ChartsUi::currentPage() const {
   return static_cast<ChartPage>(stack.currentIndex());
@@ -164,4 +160,4 @@ MainWindowUi buildUi(QMainWindow &window) {
           *refreshButton, *clearButton, *refreshShortcut};
 }
 
-} // namespace inputcounter
+}

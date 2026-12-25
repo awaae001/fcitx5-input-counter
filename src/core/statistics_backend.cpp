@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Implements consistent statistics operations exposed by the addon.
-
 #include "core/statistics_backend.h"
 
 #include <stdexcept>
@@ -50,4 +48,4 @@ StatisticsBackend::bucketCounts(const std::vector<TimeRange> &ranges) {
 
 void StatisticsBackend::reset() { database_.reset(); }
 
-} // namespace inputcounter
+}

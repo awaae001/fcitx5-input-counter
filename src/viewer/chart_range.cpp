@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Implements custom chart range validation and calendar-aware bucketing.
-
 #include "viewer/chart_range.h"
 
 #include <algorithm>
@@ -20,7 +18,6 @@ QDateTime floorToHour(QDateTime value) {
   return value;
 }
 
-/// Length of one bucket in exactly one of the supported units.
 struct Step final {
   int hours = 0;
   int days = 0;
@@ -45,10 +42,6 @@ constexpr Step stepOf(ChartScale scale) {
   return {};
 }
 
-/// Returns the boundary index steps after start.
-///
-/// Boundaries are derived from start rather than from each other, so a short
-/// month or a DST change cannot shift the ones that follow it.
 QDateTime boundary(const QDateTime &start, Step step, std::int64_t index) {
   if (step.hours != 0) {
     return start.addSecs(index * step.hours * 60 * 60);
@@ -59,7 +52,6 @@ QDateTime boundary(const QDateTime &start, Step step, std::int64_t index) {
   return start.addMonths(static_cast<int>(index * step.months));
 }
 
-/// Expands both ends to whole hours, or explains why the range is unusable.
 std::optional<ChartRangeError> normalize(QDateTime &start, QDateTime &end) {
   if (!start.isValid() || !end.isValid()) {
     return ChartRangeError::InvalidTime;
@@ -72,7 +64,7 @@ std::optional<ChartRangeError> normalize(QDateTime &start, QDateTime &end) {
   return std::nullopt;
 }
 
-} // namespace
+}
 
 QDateTime ceilToHour(QDateTime value) {
   auto floored = floorToHour(value);
@@ -88,7 +80,6 @@ std::size_t ChartRange::countBuckets(QDateTime start, QDateTime end,
     return 0;
   }
 
-  // Start from a lower bound that is at most a step short of the end.
   const auto step = stepOf(scale);
   std::int64_t count = 0;
   if (step.hours != 0) {
@@ -133,4 +124,4 @@ ChartRange::create(QDateTime start, QDateTime end, ChartScale scale) {
   return ChartRange(scale, std::move(buckets));
 }
 
-} // namespace inputcounter
+}

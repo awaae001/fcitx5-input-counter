@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Exercises buffered database management.
-
 #include "core/database_manager.h"
 
 #include "test_support.h"
@@ -60,7 +58,7 @@ void rounds_pre_epoch_timestamps_down() {
           "aligned pre-epoch timestamp changed hour");
 }
 
-} // namespace
+}
 
 int main() {
   aggregates_counts_by_hour();

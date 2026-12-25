@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Implements bar-chart painting, data, and pointer interaction.
-
 #include "viewer/bar_chart_widget.h"
 
 #include <algorithm>
@@ -25,7 +23,6 @@ constexpr int kBottomMargin = 26;
 constexpr int kRightMargin = 8;
 constexpr int kLabelGap = 6;
 
-/// Rounds a positive maximum up to 1, 2, 2.5, 5, or 10 times a power of ten.
 double axisMaximum(double value) {
   const double magnitude = std::pow(10.0, std::floor(std::log10(value)));
   for (const double fraction : {1.0, 2.0, 2.5, 5.0}) {
@@ -125,7 +122,7 @@ void paintHover(QPainter &painter, const ChartBars &data, const QRectF &plot,
                    Qt::AlignHCenter | Qt::AlignVCenter, text);
 }
 
-} // namespace
+}
 
 BarChartWidget::BarChartWidget(QWidget *parent) : QWidget(parent) {
   setMouseTracking(true);
@@ -136,7 +133,7 @@ void BarChartWidget::setData(ChartBars data) {
   update();
 }
 
-void BarChartWidget::paintEvent(QPaintEvent * /*event*/) {
+void BarChartWidget::paintEvent(QPaintEvent *) {
   QPainter painter(this);
   painter.setRenderHint(QPainter::Antialiasing);
   painter.fillRect(rect(), palette().color(QPalette::Base));
@@ -215,4 +212,4 @@ void BarChartWidget::leaveEvent(QEvent *event) {
   QWidget::leaveEvent(event);
 }
 
-} // namespace inputcounter
+}

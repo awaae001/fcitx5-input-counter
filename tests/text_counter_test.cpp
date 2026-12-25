@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Exercises raw-key classification and grapheme-cluster counting.
-
 #include "core/text_counter.h"
 
 #include <array>
@@ -83,7 +81,7 @@ void counts_ascii_like_unicode_text() {
   require(counter.count("\n\r\r\n") == 3, "line breaks were miscounted");
 }
 
-} // namespace
+}
 
 int main() {
   counts_ascii_like_unicode_text();

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Implements the persisted registry of detected Steam apps.
-
 #include "addon/steam_game_registry.h"
 
 #include <fcitx-config/iniparser.h>
@@ -21,7 +19,7 @@ std::string valuePath(const std::string &id, const char *key) {
   return id + "/" + key;
 }
 
-} // namespace
+}
 
 void SteamGameRegistry::reload() {
   games_ = fcitx::RawConfig();
@@ -84,4 +82,4 @@ bool SteamGameRegistry::flag(const std::string &id, const char *key) const {
   return value != nullptr && *value == "True";
 }
 
-} // namespace inputcounter
+}

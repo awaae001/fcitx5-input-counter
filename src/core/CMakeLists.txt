@@ -2,8 +2,6 @@ set(_schema "${PROJECT_SOURCE_DIR}/sql/schema.sql")
 file(READ "${_schema}" INPUT_COUNTER_SCHEMA_SQL)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_schema}")
 configure_file(embedded_sql.h.in embedded_sql.h @ONLY)
-
-# Counting, persistence, and game detection, independent of a live Fcitx.
 add_library(inputcounter-core STATIC
     database_manager.cpp
     statistics_backend.cpp

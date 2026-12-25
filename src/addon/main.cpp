@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Exports the shared-library entry point expected by Fcitx.
-
 #include "addon/addon.h"
 
 #include <fcitx-utils/i18n.h>
@@ -18,6 +16,6 @@ public:
   }
 };
 
-} // namespace inputcounter
+}
 
 FCITX_ADDON_FACTORY(inputcounter::AddonFactory)

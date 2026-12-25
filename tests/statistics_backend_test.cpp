@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Exercises consistent statistics operations over durable and pending data.
-
 #include "core/statistics_backend.h"
 
 #include <vector>
@@ -90,7 +88,7 @@ void discards_pending_counts_on_reset() {
           "pending counts were restored after reset");
 }
 
-} // namespace
+}
 
 int main() {
   includes_pending_counts_in_summary();

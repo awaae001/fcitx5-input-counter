@@ -3,8 +3,6 @@
 #ifndef FCITX5_INPUT_COUNTER_VIEWER_MAIN_WINDOW_H
 #define FCITX5_INPUT_COUNTER_VIEWER_MAIN_WINDOW_H
 
-//! Declares the statistics viewer window.
-
 #include <QMainWindow>
 #include <QString>
 #include <memory>
@@ -15,12 +13,10 @@ class ChartRange;
 struct MainWindowUi;
 class StatisticsClient;
 
-/// Shows statistics obtained from the running Fcitx addon.
 class MainWindow final : public QMainWindow {
   Q_OBJECT
 
 public:
-  /// Creates a viewer connected to the addon's session-bus interface.
   explicit MainWindow(QWidget *parent = nullptr);
   ~MainWindow() override;
 
@@ -43,6 +39,6 @@ private:
   bool hasSnapshot_ = false;
 };
 
-} // namespace inputcounter
+}
 
-#endif // FCITX5_INPUT_COUNTER_VIEWER_MAIN_WINDOW_H
+#endif

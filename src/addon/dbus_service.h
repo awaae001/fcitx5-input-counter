@@ -3,8 +3,6 @@
 #ifndef FCITX5_INPUT_COUNTER_DBUS_SERVICE_H
 #define FCITX5_INPUT_COUNTER_DBUS_SERVICE_H
 
-//! Declares the addon's versioned D-Bus statistics interface.
-
 #include <cstdint>
 #include <tuple>
 #include <vector>
@@ -15,10 +13,8 @@ namespace inputcounter {
 
 class StatisticsBackend;
 
-/// Exposes plugin-owned statistics through the Fcitx session bus.
 class DBusService final : public fcitx::dbus::ObjectVTable<DBusService> {
 public:
-  /// Borrows backend for this object's lifetime.
   explicit DBusService(StatisticsBackend &backend) noexcept
       : backend_(backend) {}
 
@@ -40,6 +36,6 @@ private:
   StatisticsBackend &backend_;
 };
 
-} // namespace inputcounter
+}
 
-#endif // FCITX5_INPUT_COUNTER_DBUS_SERVICE_H
+#endif

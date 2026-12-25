@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Defines which raw keys are text and how committed text is measured.
-
 #include "core/text_counter.h"
 
 #include <cstdint>
@@ -23,9 +21,6 @@ constexpr bool isUnicodeControl(std::uint32_t codePoint) {
   return codePoint <= 0x1f || (codePoint >= 0x7f && codePoint <= 0x9f);
 }
 
-/// Counts graphemes in pure ASCII text, or returns nullopt for other text.
-///
-/// CR LF is the only ASCII sequence that forms a multi-character cluster.
 std::optional<std::size_t> countAscii(std::string_view text) {
   std::size_t result = 0;
   char previous = '\0';
@@ -41,7 +36,7 @@ std::optional<std::size_t> countAscii(std::string_view text) {
   return result;
 }
 
-} // namespace
+}
 
 TextCounter::TextCounter() {
   UErrorCode status = U_ZERO_ERROR;
@@ -73,7 +68,6 @@ std::optional<std::string> TextCounter::textForKey(const fcitx::Key &key) {
 }
 
 std::size_t TextCounter::count(std::string_view text) {
-  // Most direct key input is ASCII and does not need ICU.
   if (const auto ascii = countAscii(text)) {
     return *ascii;
   }
@@ -97,4 +91,4 @@ std::size_t TextCounter::count(std::string_view text) {
   return result;
 }
 
-} // namespace inputcounter
+}

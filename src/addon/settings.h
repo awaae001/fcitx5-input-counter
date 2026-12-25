@@ -3,8 +3,6 @@
 #ifndef FCITX5_INPUT_COUNTER_SETTINGS_H
 #define FCITX5_INPUT_COUNTER_SETTINGS_H
 
-//! Declares the addon options shown in the Fcitx configuration UI.
-
 #include <fcitx-config/configuration.h>
 #include <fcitx-config/iniparser.h>
 #include <fcitx-config/option.h>
@@ -52,6 +50,6 @@ FCITX_CONFIGURATION(
 );
 // clang-format on
 
-} // namespace inputcounter
+}
 
-#endif // FCITX5_INPUT_COUNTER_SETTINGS_H
+#endif

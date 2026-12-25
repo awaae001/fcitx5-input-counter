@@ -1,4 +1,3 @@
-# Include root and definitions shared by the addon and the viewer.
 add_library(inputcounter-common INTERFACE)
 target_include_directories(inputcounter-common INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_definitions(inputcounter-common INTERFACE

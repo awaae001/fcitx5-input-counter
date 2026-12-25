@@ -3,8 +3,6 @@
 #ifndef FCITX5_INPUT_COUNTER_TEST_SUPPORT_H
 #define FCITX5_INPUT_COUNTER_TEST_SUPPORT_H
 
-//! Shares assertions and temporary storage between the tests.
-
 #include <cstdlib>
 #include <filesystem>
 #include <stdexcept>
@@ -19,7 +17,6 @@ inline void require(bool condition, const char *message) {
   }
 }
 
-/// A unique directory that is removed with its contents.
 class TemporaryDirectory final {
 public:
   TemporaryDirectory() {
@@ -46,6 +43,6 @@ private:
   std::filesystem::path path_;
 };
 
-} // namespace inputcounter::test
+}
 
-#endif // FCITX5_INPUT_COUNTER_TEST_SUPPORT_H
+#endif

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Exercises Steam game detection and input exclusion.
-
 #include "core/steam_games.h"
 
 #include <cstdlib>
@@ -106,7 +104,7 @@ void reads_name_from_configured_library() {
   require(steamGameName("1").empty(), "unknown game had a name");
 }
 
-} // namespace
+}
 
 int main() {
   detects_id_in_environment();

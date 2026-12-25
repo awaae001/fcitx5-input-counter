@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Implements bounded statistics queries and chart value formatting.
-
 #include "viewer/statistics_snapshot.h"
 
 #include <algorithm>
@@ -27,7 +25,6 @@ std::int64_t startOfDay(QDate date) {
   return QDateTime(date, QTime(0, 0)).toSecsSinceEpoch();
 }
 
-/// Builds count equal bars that end with the hour containing now.
 ChartQuery recentHoursQuery(std::int64_t now, int count, int hoursPerBar,
                             const QString &labelFormat) {
   const auto end = hourStartOf(now) + kHour;
@@ -44,8 +41,6 @@ ChartQuery recentHoursQuery(std::int64_t now, int count, int hoursPerBar,
   return result;
 }
 
-/// Builds count bars, the bar at index spanning dateAt(index) up to
-/// dateAt(index + 1).
 template <typename DateAt>
 ChartQuery calendarQuery(int count, const QString &labelFormat, DateAt dateAt) {
   ChartQuery result;
@@ -60,7 +55,7 @@ ChartQuery calendarQuery(int count, const QString &labelFormat, DateAt dateAt) {
   return result;
 }
 
-} // namespace
+}
 
 SummaryQuery summaryQuery(std::int64_t now) {
   const auto today = localDate(now);
@@ -147,4 +142,4 @@ QString format(std::uint64_t value) {
   return QLocale().toString(static_cast<qulonglong>(value));
 }
 
-} // namespace inputcounter
+}

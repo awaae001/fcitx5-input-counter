@@ -1,4 +1,3 @@
-# Query construction without widgets, so tests need no display.
 add_library(inputcounter-viewer-core STATIC
     chart_range.cpp
     statistics_snapshot.cpp

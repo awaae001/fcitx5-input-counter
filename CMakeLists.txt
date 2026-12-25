@@ -16,8 +16,6 @@ find_package(Gettext REQUIRED)
 find_package(ICU REQUIRED COMPONENTS uc)
 find_package(SQLite3 REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Core DBus Widgets)
-
-# Sets C++20, -Wall -Wextra, and hidden visibility for every target below.
 include("${FCITX_INSTALL_CMAKECONFIG_DIR}/Fcitx5Utils/Fcitx5CompilerSettings.cmake")
 include("${FCITX_INSTALL_CMAKECONFIG_DIR}/Fcitx5Utils/Fcitx5Macros.cmake")
 

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Adapts Fcitx events to counting, persistence, and presentation components.
-
 #include "addon/addon.h"
 
 #include <ctime>
@@ -34,16 +32,14 @@ namespace inputcounter {
 
 namespace {
 
-/// How often pending counts are written to the database, in microseconds.
 constexpr std::uint64_t kFlushIntervalUsec = 60 * 1000 * 1000;
-/// How often running Steam games are detected, in microseconds.
 constexpr std::uint64_t kGamePollIntervalUsec = 3 * 1000 * 1000;
 
 std::string displayName(const std::string &id, const std::string &name) {
   return name.empty() ? "Steam App " + id : name;
 }
 
-} // namespace
+}
 
 Addon::Addon(fcitx::AddonManager *manager)
     : instance_(manager->instance()),
@@ -178,7 +174,6 @@ void Addon::refreshSteamGames() {
   bool gameRunning = false;
   bool registryChanged = false;
   for (const auto &[id, programs] : runningSteamGames()) {
-    // Resolving a name reads Steam's library files, so do it once per launch.
     const auto known = detectedSteamGames_.find(id);
     const auto isNew = known == detectedSteamGames_.end();
     const auto &name =
@@ -261,7 +256,6 @@ bool Addon::excludeGameInput(fcitx::InputContext *inputContext) const {
       steamGameRunning_, *settings_.steamUnknownProgramFallback);
 }
 
-/// Persistence failures must never take down Fcitx; keep counts pending.
 void Addon::flush() {
   try {
     database_->flush();
@@ -277,4 +271,4 @@ void Addon::addStatusActions(fcitx::InputContext *inputContext) {
   statusArea.addAction(fcitx::StatusGroup::AfterInputMethod, &pauseAction_);
 }
 
-} // namespace inputcounter
+}

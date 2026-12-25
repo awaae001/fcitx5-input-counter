@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-//! Implements process-local management of the statistics database.
-
 #include "core/database_manager.h"
 
 #include <stdexcept>
@@ -15,14 +13,12 @@ namespace inputcounter {
 
 namespace {
 
-/// Throws the connection's latest error unless rc is the expected code.
 void check(sqlite3 *db, int rc, int expected = SQLITE_OK) {
   if (rc != expected) {
     throw std::runtime_error(sqlite3_errmsg(db));
   }
 }
 
-/// RAII wrapper for a prepared SQLite statement.
 class Statement {
 public:
   Statement(sqlite3 *db, const char *sql) : db_(db) {
@@ -35,7 +31,6 @@ public:
     sqlite3_bind_int64(stmt_.get(), index, value);
   }
 
-  /// Steps once, returning whether a row is available.
   bool step() {
     const int rc = sqlite3_step(stmt_.get());
     if (rc != SQLITE_ROW) {
@@ -73,7 +68,7 @@ std::string defaultDatabasePath() {
   return (base / "stats.db").string();
 }
 
-} // namespace
+}
 
 DatabaseManager::DatabaseManager() : DatabaseManager(defaultDatabasePath()) {}
 
@@ -163,4 +158,4 @@ void DatabaseManager::reset() {
   pending_.clear();
 }
 
-} // namespace inputcounter
+}
