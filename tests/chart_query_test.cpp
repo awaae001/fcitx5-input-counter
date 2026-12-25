@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "viewer/statistics_snapshot.h"
+#include "viewer/data/chart_query.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -82,9 +82,12 @@ void pairs_counts_with_labels() {
 
   const auto bars = makeBars(query, {3, 5});
 
-  require(bars.size() == 2 && bars[0].first == QStringLiteral("a") &&
-              bars[0].second == 3 && bars[1].second == 5,
+  require(bars && bars->size() == 2 &&
+              (*bars)[0].label == QStringLiteral("a") &&
+              (*bars)[0].count == 3 && (*bars)[1].count == 5,
           "bar values did not match query labels");
+  require(!makeBars(query, {3}), "missing counts were accepted");
+  require(!makeBars(query, {3, 5, 7}), "extra counts were accepted");
 }
 
 }

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 
-#ifndef FCITX5_INPUT_COUNTER_VIEWER_BAR_CHART_WIDGET_H
-#define FCITX5_INPUT_COUNTER_VIEWER_BAR_CHART_WIDGET_H
+#ifndef FCITX5_INPUT_COUNTER_VIEWER_UI_CHARTS_BAR_CHART_WIDGET_H
+#define FCITX5_INPUT_COUNTER_VIEWER_UI_CHARTS_BAR_CHART_WIDGET_H
 
 #include <QRectF>
 #include <QSize>
 #include <QWidget>
 
-#include "viewer/statistics_snapshot.h"
+#include "viewer/data/chart_query.h"
 
 namespace inputcounter {
 

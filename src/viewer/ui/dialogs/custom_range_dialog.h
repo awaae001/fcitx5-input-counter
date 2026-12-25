@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
-#ifndef FCITX5_INPUT_COUNTER_VIEWER_CUSTOM_RANGE_DIALOG_H
-#define FCITX5_INPUT_COUNTER_VIEWER_CUSTOM_RANGE_DIALOG_H
+#ifndef FCITX5_INPUT_COUNTER_VIEWER_UI_DIALOGS_CUSTOM_RANGE_DIALOG_H
+#define FCITX5_INPUT_COUNTER_VIEWER_UI_DIALOGS_CUSTOM_RANGE_DIALOG_H
 
 #include <optional>
 
-#include "viewer/chart_range.h"
+#include "viewer/data/chart_range.h"
 
 class QWidget;
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "viewer/statistics_client.h"
+#include "viewer/data/statistics_client.h"
 
 #include <utility>
 

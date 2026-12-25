@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "viewer/chart_range.h"
+#include "viewer/data/chart_range.h"
 
 #include <cstddef>
 #include <variant>

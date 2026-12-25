@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "viewer/custom_range_dialog.h"
+#include "viewer/ui/dialogs/custom_range_dialog.h"
 
 #include <utility>
 #include <variant>

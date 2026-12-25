@@ -13,15 +13,12 @@ An Fcitx5 addon that adds an `Input Counter` button to the Fcitx status area, wi
 
 ## Game input exclusion
 
-Game input exclusion is enabled by default. Printable raw keys and input method commits from a recognized game input context are not counted, so playing games does not skew your statistics. It never consumes or modifies application key events.
+Game input exclusion is enabled by default. Printable raw keys and input method commits from a recognized game input context are not counted, so playing games does not skew your statistics.
 
-- When an input context gains focus, the addon looks for running processes with the same program name and reads the Steam AppID from their environment. No other process environment is read, and nothing is polled in the background.
-- The first time you type in a Steam app, a notification asks whether it is a game. Once confirmed, the game and every program it starts are excluded. Other applications are counted as usual while the game is running.
-- If the input context has no program name, a notification asks whether it is your game. That answer lasts until the input context is closed.
-- Until you answer, input is counted. Dismissed questions are not repeated until Fcitx restarts.
-- Answers are stored in the statistics database. Use the `Games` button in the statistics window to change or forget them.
+- When an input context gains focus, the addon only looks for running processes with the same program name and reads the Steam AppID from their environment. The first time you type in a Steam app, a notification asks whether it is a game. Once confirmed, the game and every program it starts are excluded (to keep the logic from getting too complicated).
+- If the input context has no program name, a notification asks whether it is your game. The answer lasts until that input context is closed.
 
-Settings are available in the Fcitx addon configuration, or in `~/.config/fcitx5/conf/inputcounter.conf` (`$XDG_CONFIG_HOME` is respected).
+Settings can be changed in the Fcitx addon configuration, or by editing ` ~/.local/share/fcitx5/input-counter/stats.db ` with any web-based SQL editor (`$XDG_CONFIG_HOME` is respected):
 
 To identify a program, focus its input field and inspect `focus:1` in:
 
@@ -41,11 +38,7 @@ Build dependencies: CMake (>= 3.21), Ninja, Fcitx5Core and Fcitx5Utils (>= 5.1.1
 > [!WARNING]
 > Fcitx5 **5.1.13 or newer** is required. Distributions shipping older Fcitx5 (e.g. Ubuntu 24.04 LTS, Debian 13) cannot build this project; use a distro with a current Fcitx5 (Ubuntu 26.04+, Arch, Fedora) or upgrade Fcitx5 first.
 
-## Install
-
-### Arch Linux (AUR)
-
-Install [`fcitx5-input-counter`](https://aur.archlinux.org/packages/fcitx5-input-counter) with an AUR helper, for example:
+You can also install [`fcitx5-input-counter`](https://aur.archlinux.org/packages/fcitx5-input-counter) with an AUR helper, for example:
 
 ```sh
 paru -S fcitx5-input-counter
@@ -58,7 +51,7 @@ sudo cmake --install build-release
 fcitx5 -r
 ```
 
-To build for development:
+Or download a prebuilt package from GitHub Actions and install it with your system package manager. To build for development:
 
 ```sh
 cmake --preset debug

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "viewer/bar_chart_widget.h"
+#include "viewer/ui/charts/bar_chart_widget.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,6 +14,8 @@
 #include <QToolTip>
 
 #include <fcitx-utils/i18n.h>
+
+#include "viewer/ui/format_count.h"
 
 namespace inputcounter {
 namespace {
@@ -51,7 +53,7 @@ void paintGrid(QPainter &painter, const QRectF &plot, int leftMargin,
     painter.drawText(QRectF(0, y - metrics.height() / 2.0,
                             leftMargin - kLabelGap, metrics.height()),
                      Qt::AlignRight | Qt::AlignVCenter,
-                     format(static_cast<std::uint64_t>(ratio * axisMax)));
+                     formatCount(static_cast<std::uint64_t>(ratio * axisMax)));
   }
 }
 
@@ -66,7 +68,7 @@ void paintBars(QPainter &painter, const ChartBars &data, const QRectF &plot,
   const QColor hoverColor = barColor.lighter(125);
 
   for (int index = 0; index < count; ++index) {
-    const double value = static_cast<double>(data[index].second);
+    const double value = static_cast<double>(data[index].count);
     const double x =
         plot.left() + index * slotWidth + (slotWidth - width) / 2.0;
 
@@ -90,7 +92,7 @@ void paintBars(QPainter &painter, const ChartBars &data, const QRectF &plot,
                          plot.bottom() + 4.0, labelWidth, kBottomMargin - 6.0);
       painter.setPen(palette.color(QPalette::Text));
       painter.drawText(label, Qt::AlignHCenter | Qt::AlignTop,
-                       data[index].first);
+                       data[index].label);
     }
   }
 }
@@ -102,8 +104,8 @@ void paintHover(QPainter &painter, const ChartBars &data, const QRectF &plot,
     return;
   }
 
-  const double value = static_cast<double>(data[hoverIndex].second);
-  const QString text = format(data[hoverIndex].second);
+  const double value = static_cast<double>(data[hoverIndex].count);
+  const QString text = formatCount(data[hoverIndex].count);
   const double slotX = plot.left() + hoverIndex * slotWidth;
   const double barTop =
       plot.bottom() - barHeight(value, axisMax, plot.height());
@@ -140,9 +142,9 @@ void BarChartWidget::paintEvent(QPaintEvent *) {
 
   const auto maximumEntry = std::max_element(
       data_.begin(), data_.end(), [](const auto &left, const auto &right) {
-        return left.second < right.second;
+        return left.count < right.count;
       });
-  const auto maximum = maximumEntry == data_.end() ? 0 : maximumEntry->second;
+  const auto maximum = maximumEntry == data_.end() ? 0 : maximumEntry->count;
   if (data_.empty() || maximum == 0) {
     plotRect_ = {};
     slotWidth_ = 0.0;
@@ -153,9 +155,9 @@ void BarChartWidget::paintEvent(QPaintEvent *) {
 
   const double axisMax = axisMaximum(static_cast<double>(maximum));
   const QFontMetrics metrics = painter.fontMetrics();
-  const int leftMargin =
-      metrics.horizontalAdvance(format(static_cast<std::uint64_t>(axisMax))) +
-      2 * kLabelGap;
+  const int leftMargin = metrics.horizontalAdvance(
+                             formatCount(static_cast<std::uint64_t>(axisMax))) +
+                         2 * kLabelGap;
   plotRect_ =
       QRectF(leftMargin, kTopMargin, width() - leftMargin - kRightMargin,
              height() - kTopMargin - kBottomMargin);
@@ -195,7 +197,7 @@ void BarChartWidget::mouseMoveEvent(QMouseEvent *event) {
   if (index >= 0) {
     QToolTip::showText(event->globalPosition().toPoint(),
                        QStringLiteral("%1: %2").arg(
-                           data_[index].first, format(data_[index].second)),
+                           data_[index].label, formatCount(data_[index].count)),
                        this);
   } else {
     QToolTip::hideText();

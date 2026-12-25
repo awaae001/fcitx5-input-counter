@@ -7,7 +7,7 @@
 
 #include <fcitx-utils/i18n.h>
 
-#include "viewer/main_window.h"
+#include "viewer/ui/main_window.h"
 
 int main(int argc, char *argv[]) {
   std::setlocale(LC_ALL, "");

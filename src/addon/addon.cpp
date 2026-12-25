@@ -49,8 +49,7 @@ Addon::Addon(fcitx::AddonManager *manager)
 
   action_.setIcon("view-statistics");
   action_.setShortText(_("Input Counter"));
-  action_.setLongText(_("Committed graphemes are counted by hour and stored "
-                        "locally; no text is retained."));
+  action_.setLongText(_("Counts how many characters you type by hour."));
   action_.connect<fcitx::SimpleAction::Activated>(
       [this](fcitx::InputContext *) {
         flush();

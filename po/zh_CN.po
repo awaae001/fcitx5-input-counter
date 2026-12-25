@@ -23,7 +23,7 @@ msgstr "恢复计数"
 msgid ""
 "Temporarily stop counting input; the pause state is kept in memory only and "
 "resets when Fcitx restarts."
-msgstr "临时停止统计输入；暂停状态仅保存在内存中，重启 Fcitx 后恢复。"
+msgstr "临时停止统计输入，状态将在内存保存"
 
 msgid "Is this a game?"
 msgstr "这是游戏吗？"
@@ -49,10 +49,8 @@ msgstr "我的工作！"
 msgid "Yes, a game"
 msgstr "是的，游戏"
 
-msgid ""
-"Committed graphemes are counted by hour and stored locally; no text is "
-"retained."
-msgstr "按小时统计已上屏字数并本地保存，不保留输入内容。"
+msgid "Counts how many characters you type by hour."
+msgstr "按小时统计您打了多少字。"
 
 msgid "Total"
 msgstr "总计"
@@ -171,3 +169,6 @@ msgstr "已连接"
 
 msgid "No data recorded yet"
 msgstr "暂无记录"
+
+msgid "Invalid statistics reply"
+msgstr "统计服务返回的数据不完整"

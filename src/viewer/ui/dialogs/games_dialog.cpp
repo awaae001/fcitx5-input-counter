@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "viewer/games_dialog.h"
+#include "viewer/ui/dialogs/games_dialog.h"
 
 #include <variant>
 
@@ -99,7 +99,6 @@ void GamesDialog::finishChange(const ActionResult &result) {
   if (const auto *error = std::get_if<QString>(&result)) {
     showError(*error);
   }
-  // Reload after failures too, so the list shows what is really stored.
   reload();
 }
 

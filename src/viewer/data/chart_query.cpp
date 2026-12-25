@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: MIT
 
-#include "viewer/statistics_snapshot.h"
+#include "viewer/data/chart_query.h"
 
 #include <algorithm>
 
 #include <QDate>
 #include <QDateTime>
-#include <QLocale>
 #include <QTime>
 
-#include "viewer/chart_range.h"
+#include "viewer/data/chart_range.h"
 
 namespace inputcounter {
 
@@ -119,6 +118,26 @@ ChartQuery customQuery(const ChartRange &range) {
   return result;
 }
 
+ChartQuery chartQuery(ChartPage page, const StatisticsSummary &summary,
+                      const ChartRange *customRange, std::int64_t now) {
+  switch (page) {
+  case ChartPage::Last24Hours:
+    return last24HoursQuery(now);
+  case ChartPage::Last7Days:
+    return last7DaysQuery(now);
+  case ChartPage::Last30Days:
+    return last30DaysQuery(now);
+  case ChartPage::Last12Months:
+    return last12MonthsQuery(now);
+  case ChartPage::AllTime:
+    return summary.hasData ? allTimeQuery(summary.firstHour, now)
+                           : ChartQuery{};
+  case ChartPage::Custom:
+    return customRange ? customQuery(*customRange) : ChartQuery{};
+  }
+  return {};
+}
+
 std::vector<TimeRange> ranges(const ChartQuery &query) {
   std::vector<TimeRange> result;
   result.reserve(query.size());
@@ -128,18 +147,17 @@ std::vector<TimeRange> ranges(const ChartQuery &query) {
   return result;
 }
 
-ChartBars makeBars(const ChartQuery &query,
-                   const std::vector<std::uint64_t> &counts) {
+std::optional<ChartBars> makeBars(const ChartQuery &query,
+                                  const std::vector<std::uint64_t> &counts) {
+  if (query.size() != counts.size()) {
+    return std::nullopt;
+  }
   ChartBars result;
   result.reserve(query.size());
   for (std::size_t index = 0; index < query.size(); ++index) {
     result.emplace_back(query[index].label, counts[index]);
   }
   return result;
-}
-
-QString format(std::uint64_t value) {
-  return QLocale().toString(static_cast<qulonglong>(value));
 }
 
 }

@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: MIT
 
-#ifndef FCITX5_INPUT_COUNTER_VIEWER_GAMES_DIALOG_H
-#define FCITX5_INPUT_COUNTER_VIEWER_GAMES_DIALOG_H
+#ifndef FCITX5_INPUT_COUNTER_VIEWER_UI_DIALOGS_GAMES_DIALOG_H
+#define FCITX5_INPUT_COUNTER_VIEWER_UI_DIALOGS_GAMES_DIALOG_H
 
 #include <QDialog>
 
-#include "viewer/statistics_client.h"
+#include "viewer/data/statistics_client.h"
 
 class QPushButton;
 class QTreeWidget;
 
 namespace inputcounter {
 
-/// Lists the remembered games and lets the user change or forget them.
 class GamesDialog final : public QDialog {
   Q_OBJECT
 

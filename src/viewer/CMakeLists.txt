@@ -1,6 +1,6 @@
 add_library(inputcounter-viewer-core STATIC
-    chart_range.cpp
-    statistics_snapshot.cpp
+    data/chart_query.cpp
+    data/chart_range.cpp
 )
 target_link_libraries(inputcounter-viewer-core PUBLIC
     inputcounter-common
@@ -8,13 +8,15 @@ target_link_libraries(inputcounter-viewer-core PUBLIC
 )
 
 add_executable(fcitx5-input-counter-viewer
-    bar_chart_widget.cpp
-    custom_range_dialog.cpp
-    games_dialog.cpp
     main.cpp
-    main_window.cpp
-    main_window_ui.cpp
-    statistics_client.cpp
+    data/session.cpp
+    data/statistics_client.cpp
+    ui/main_window.cpp
+    ui/side_panel.cpp
+    ui/charts/bar_chart_widget.cpp
+    ui/charts/charts_panel.cpp
+    ui/dialogs/custom_range_dialog.cpp
+    ui/dialogs/games_dialog.cpp
 )
 set_target_properties(fcitx5-input-counter-viewer PROPERTIES AUTOMOC ON)
 target_link_libraries(fcitx5-input-counter-viewer PRIVATE

@@ -15,13 +15,10 @@
 
 游戏输入排除默认开启。来自已识别游戏输入上下文的可打印原始按键和输入法提交文本都不会计数。避免游玩游戏时造成错误记录。
 
-- 输入框获得焦点时，插件只查找同名的运行中进程，从它们的环境变量里读取 Steam AppID。不会读取其他进程的环境变量，也没有后台轮询。
-- 第一次在某个 Steam 应用里输入时，会弹通知询问它是不是游戏。确认后，这个游戏和它启动的所有程序都不计数；游戏运行期间，其他应用照常计数。
+- 输入框获得焦点时，插件只查找同名的运行中进程，从它们的环境变量里读取 Steam AppID。在第一次在某个 Steam 应用里输入时，会弹通知询问它是不是游戏。确认后，这个游戏和它启动的所有程序都不计数（为了防止代码逻辑过于复杂）
 - 如果输入上下文没有程序名，会弹通知询问这是不是你的游戏，选择在该输入上下文关闭前有效。
-- 没有回答之前照常计数；关掉的询问在 Fcitx 重启前不会再弹。
-- 选择保存在统计数据库里，可以在统计窗口的“游戏”按钮中修改或删除。
 
-可以通过 Fcitx 插件配置界面修改设置，也可以编辑 `~/.config/fcitx5/conf/inputcounter.conf`（遵循 `$XDG_CONFIG_HOME` 设置）：
+可以通过 Fcitx 插件配置界面修改设置，也可以使用任意网页 sql 编辑器编辑 ` ~/.local/share/fcitx5/input-counter/stats.db `（遵循 `$XDG_CONFIG_HOME` 设置）：
 
 要识别程序，请让目标应用的输入框获得焦点，然后在以下命令的输出中查找 `focus:1`：
 
@@ -40,24 +37,18 @@ cmake --build --preset release
 > [!WARNING]
 > 需要 Fcitx5 **5.1.13 或更高版本**。自带旧版 Fcitx5 的发行版（例如 Ubuntu 24.04 LTS、Debian 13）无法编译本项目，请使用提供新版 Fcitx5 的发行版（Ubuntu 26.04+、Arch、Fedora 等）或先升级 Fcitx5。
 
-## 安装
-
-### Arch Linux（AUR）
-
-使用 AUR 助手安装 [`fcitx5-input-counter`](https://aur.archlinux.org/packages/fcitx5-input-counter)，例如：
+也可以使用 AUR 助手安装 [`fcitx5-input-counter`](https://aur.archlinux.org/packages/fcitx5-input-counter)，例如：
 
 ```sh
 paru -S fcitx5-input-counter
 ```
-
 插件库必须安装到 Fcitx 插件目录。常规系统安装命令如下：
 
 ```sh
 sudo cmake --install build-release
 fcitx5 -r
 ```
-
-如需在开发时候生成：
+或者从 Action 下载构建完成的软件包，交由系统管理器安装。如需在开发时生成软件：
 
 ```sh
 cmake --preset debug

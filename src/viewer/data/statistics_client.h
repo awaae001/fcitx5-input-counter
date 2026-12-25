@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#ifndef FCITX5_INPUT_COUNTER_VIEWER_STATISTICS_CLIENT_H
-#define FCITX5_INPUT_COUNTER_VIEWER_STATISTICS_CLIENT_H
+#ifndef FCITX5_INPUT_COUNTER_VIEWER_DATA_STATISTICS_CLIENT_H
+#define FCITX5_INPUT_COUNTER_VIEWER_DATA_STATISTICS_CLIENT_H
 
 #include <cstdint>
 #include <functional>
@@ -13,7 +13,7 @@
 
 #include "common/game_types.h"
 #include "common/statistics_types.h"
-#include "viewer/statistics_snapshot.h"
+#include "viewer/data/chart_query.h"
 
 namespace inputcounter {
 
