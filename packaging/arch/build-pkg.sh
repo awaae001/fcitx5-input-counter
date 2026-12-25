@@ -9,10 +9,16 @@ build=/tmp/fcitx5-input-counter-build
 stage=/tmp/fcitx5-input-counter-stage
 workdir=/home/builder/pkg
 
+cxx_flags=()
+if [ "$(uname -m)" = x86_64 ]; then
+    cxx_flags=(-DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic")
+fi
+
 cmake -S "$repo" -B "$build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
-    -DBUILD_TESTING=OFF
+    -DBUILD_TESTING=OFF \
+    "${cxx_flags[@]}"
 cmake --build "$build"
 rm -rf "$stage"
 DESTDIR="$stage" cmake --install "$build"
@@ -52,4 +58,4 @@ EOF
 
 chown -R builder:builder /home/builder
 su - builder -c "cd '$workdir' && makepkg -f"
-cp "$workdir"/*.pkg.tar.zst "$out/"
+cp "$workdir"/*.pkg.tar.* "$out/"

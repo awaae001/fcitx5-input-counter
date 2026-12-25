@@ -32,7 +32,12 @@ jobs:
             qt6-base-dev libsqlite3-dev libicu-dev gettext
 
       - name: Configure (Debug)
-        run: cmake --preset debug
+        run: |
+          if [ "${{ matrix.arch }}" = x86_64 ]; then
+            cmake --preset debug -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic"
+          else
+            cmake --preset debug
+          fi
 
       - name: Build (Debug)
         run: cmake --build --preset debug -j "$(nproc)"
@@ -74,7 +79,11 @@ jobs:
 
       - name: Build
         run: |
-          cmake --preset release
+          if [ "${{ matrix.arch }}" = amd64 ]; then
+            cmake --preset release -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic"
+          else
+            cmake --preset release
+          fi
           cmake --build --preset release -j "$(nproc)"
           DESTDIR="$PWD/staging" cmake --install build-release
 
@@ -112,8 +121,8 @@ jobs:
       - name: Install dependencies
         shell: bash
         run: |
-          pacman -Syu --noconfirm
-          pacman -S --noconfirm --needed \
+          pacman --disable-sandbox -Syu --noconfirm
+          pacman --disable-sandbox -S --noconfirm --needed \
             git cmake ninja fcitx5 qt6-base icu sqlite gettext
 
       - uses: actions/checkout@v6
@@ -124,6 +133,7 @@ jobs:
         id: version
         shell: bash
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           version=$(git describe --long --tags --abbrev=7 |
             sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g')
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -139,5 +149,5 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: fcitx5-input-counter-arch-${{ matrix.arch }}
-          path: dist/*.pkg.tar.zst
+          path: dist/*.pkg.tar.*
           if-no-files-found: error
