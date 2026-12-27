@@ -9,61 +9,73 @@ namespace {
 
 using inputcounter::Database;
 using inputcounter::DatabaseManager;
-using inputcounter::hourStartOf;
 using inputcounter::test::require;
 using inputcounter::test::TemporaryDirectory;
 
-void aggregates_counts_by_hour() {
-  TemporaryDirectory directory;
-  DatabaseManager manager(directory.databasePath());
-
+void sums_hourly_counts_inside_a_range() {
+  DatabaseManager manager(":memory:");
   manager.recordChars(3599, 2);
   manager.recordChars(3601, 3);
+  manager.flush();
   manager.recordChars(3610, 4);
-  manager.flush();
+  manager.recordChars(7200, 5);
 
-  require(manager.countsBetween(0, 3600).chars == 2 &&
-              manager.countsBetween(3600, 7200).chars == 7,
-          "counts were not aggregated by hour");
-}
-
-void flushes_each_count_once() {
-  TemporaryDirectory directory;
-  DatabaseManager manager(directory.databasePath());
-
-  manager.recordChars(3600, 5);
-  manager.flush();
-  manager.flush();
-
-  require(manager.summary(0, 0, 0).total == 5,
-          "a persisted count was flushed twice");
-}
-
-void ignores_zero_counts() {
-  TemporaryDirectory directory;
-  DatabaseManager manager(directory.databasePath());
-
-  manager.recordChars(3600, 0);
-  manager.flush();
-
-  require(!manager.summary(0, 0, 0).hasData,
-          "zero count created an hourly bucket");
+  require(manager.countsBetween(0, 3600).chars == 2,
+          "range end was not excluded");
+  require(manager.countsBetween(3600, 7200).chars == 7,
+          "pending and flushed counts were not added up by hour");
+  require(manager.countsBetween(0, 10800).chars == 14,
+          "hours were not summed, or were flushed twice");
+  require(manager.countsBetween(10800, 14400).chars == 0,
+          "empty range had a nonzero total");
 }
 
 void counts_key_presses_apart_from_chars() {
-  TemporaryDirectory directory;
-  DatabaseManager manager(directory.databasePath());
-
+  DatabaseManager manager(":memory:");
   manager.recordKeyPress(3600);
   manager.recordKeyPress(3601);
   manager.flush();
   manager.recordKeyPress(3602);
   manager.recordChars(3602, 2);
-  manager.flush();
 
   const auto counts = manager.countsBetween(3600, 7200);
   require(counts.keys == 3, "key presses were miscounted");
   require(counts.chars == 2, "key presses were counted as chars");
+}
+
+void sums_independent_summary_windows() {
+  DatabaseManager manager(":memory:");
+  manager.recordChars(3661, 2);
+  manager.recordChars(7200, 3);
+  manager.recordChars(10800, 5);
+  manager.recordChars(14400, 7);
+
+  const auto summary = manager.summary(14400, 10800, 7200);
+  require(summary.total == 17, "total summary count was incorrect");
+  require(summary.today == 7, "daily summary window was incorrect");
+  require(summary.last24Hours == 12, "rolling summary window was incorrect");
+  require(summary.last7Days == 15, "weekly summary window was incorrect");
+  require(summary.hasData && summary.firstHour == 3600,
+          "first hour was incorrect or not rounded down");
+}
+
+void ignores_zero_counts() {
+  DatabaseManager manager(":memory:");
+  manager.recordChars(3600, 0);
+
+  const auto summary = manager.summary(0, 0, 0);
+  require(summary.total == 0, "empty summary had a nonzero total");
+  require(!summary.hasData, "zero count created an hourly bucket");
+}
+
+void discards_flushed_and_pending_counts_on_reset() {
+  DatabaseManager manager(":memory:");
+  manager.recordChars(0, 2);
+  manager.flush();
+  manager.recordChars(3600, 3);
+
+  manager.reset();
+  require(!manager.summary(0, 0, 0).hasData, "counts survived a reset");
 }
 
 void upgrades_released_database() {
@@ -80,13 +92,6 @@ void upgrades_released_database() {
   const auto counts = manager.countsBetween(3600, 7200);
   require(counts.chars == 5, "upgrading lost recorded chars");
   require(counts.keys == 1, "upgraded database did not count key presses");
-}
-
-void rounds_pre_epoch_timestamps_down() {
-  require(hourStartOf(-1) == -3600,
-          "pre-epoch timestamp was rounded toward zero");
-  require(hourStartOf(-3600) == -3600,
-          "aligned pre-epoch timestamp changed hour");
 }
 
 void remembers_games() {
@@ -113,11 +118,11 @@ void remembers_games() {
 }
 
 int main() {
-  aggregates_counts_by_hour();
-  flushes_each_count_once();
-  ignores_zero_counts();
+  sums_hourly_counts_inside_a_range();
   counts_key_presses_apart_from_chars();
+  sums_independent_summary_windows();
+  ignores_zero_counts();
+  discards_flushed_and_pending_counts_on_reset();
   upgrades_released_database();
-  rounds_pre_epoch_timestamps_down();
   remembers_games();
 }

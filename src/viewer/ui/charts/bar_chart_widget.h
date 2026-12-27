@@ -28,6 +28,7 @@ protected:
 
 private:
   ChartBars data_;
+  double axisMax_ = 0.0;
   int hoverIndex_ = -1;
   QRectF plotRect_;
   double slotWidth_ = 0.0;

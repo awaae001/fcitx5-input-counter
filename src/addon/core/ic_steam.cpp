@@ -4,10 +4,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <system_error>
-#include <utility>
-#include <vector>
 
 #include <sys/stat.h>
 #include <unistd.h>
@@ -31,7 +30,7 @@ bool isValidId(std::string_view id) {
          std::all_of(id.begin(), id.end(), fcitx::charutils::isdigit);
 }
 
-std::optional<std::string>
+std::optional<std::string_view>
 steamIdFromEnvironment(std::string_view environment) {
   std::string_view app;
   std::string_view game;
@@ -47,36 +46,36 @@ steamIdFromEnvironment(std::string_view environment) {
   }
   for (const auto id : {app, game}) {
     if (isValidId(id)) {
-      return std::string(id);
+      return id;
     }
   }
   return std::nullopt;
 }
 
-class BoundedReader final {
+template <std::size_t Capacity> class BoundedReader final {
 public:
-  explicit BoundedReader(std::size_t capacity) : buffer_(capacity, '\0') {}
-
   std::string_view read(const std::filesystem::path &path) {
     const auto file = fcitx::StandardPaths::openPath(path);
     std::size_t size = 0;
-    while (file.isValid() && size < buffer_.size()) {
-      const auto count = fcitx::fs::safeRead(file.fd(), buffer_.data() + size,
-                                             buffer_.size() - size);
+    while (file.isValid() && size < Capacity) {
+      // SAFETY: size is bounded by Capacity and read writes at most the suffix.
+      const auto count =
+          fcitx::fs::safeRead(file.fd(), buffer_.get() + size, Capacity - size);
       if (count <= 0) {
         break;
       }
       size += static_cast<std::size_t>(count);
     }
-    return std::string_view(buffer_).substr(0, size);
+    return {buffer_.get(), size};
   }
 
 private:
-  std::string buffer_;
+  std::unique_ptr<char[]> buffer_ =
+      std::make_unique_for_overwrite<char[]>(Capacity);
 };
 
 bool runsProgram(const std::filesystem::path &process, std::string_view program,
-                 BoundedReader &reader) {
+                 BoundedReader<kMaximumEnvironment> &reader) {
   if (const auto executable = fcitx::fs::readlink(process / "exe");
       executable && fcitx::fs::baseName(*executable) == program) {
     return true;
@@ -88,30 +87,27 @@ bool runsProgram(const std::filesystem::path &process, std::string_view program,
   return fcitx::fs::baseName(command.substr(0, command.find('\0'))) == program;
 }
 
-std::vector<std::string> vdfValues(std::string_view text,
-                                   std::string_view key) {
-  std::vector<std::string> values;
-  const auto quotedKey = '"' + std::string(key) + '"';
-  auto position = text.find(quotedKey);
-  while (position != std::string_view::npos) {
-    position += quotedKey.size();
-    const auto open = text.find_first_not_of(" \t\r\n", position);
-    if (open == std::string_view::npos) {
+std::optional<std::string_view> nextVdfValue(std::string_view &text,
+                                             std::string_view quotedKey) {
+  for (auto pos = text.find(quotedKey); pos != text.npos;
+       pos = text.find(quotedKey)) {
+    text.remove_prefix(pos + quotedKey.size());
+    const auto open = text.find_first_not_of(" \t\r\n");
+    if (open == text.npos || text[open] != '"') {
+      continue;
+    }
+    text.remove_prefix(open + 1);
+    const auto close = text.find('"');
+    if (close == text.npos) {
       break;
     }
-    if (text[open] == '"') {
-      const auto close = text.find('"', open + 1);
-      if (close == std::string_view::npos) {
-        break;
-      }
-      if (close > open + 1) {
-        values.emplace_back(text.substr(open + 1, close - open - 1));
-      }
-      position = close + 1;
+    const auto value = text.substr(0, close);
+    text.remove_prefix(close + 1);
+    if (!value.empty()) {
+      return value;
     }
-    position = text.find(quotedKey, position);
   }
-  return values;
+  return std::nullopt;
 }
 
 std::set<std::filesystem::path> steamLibraries() {
@@ -126,14 +122,15 @@ std::set<std::filesystem::path> steamLibraries() {
     roots.insert(base / ".var/app/com.valvesoftware.Steam/.local/share/Steam");
   }
 
-  BoundedReader reader(kMaximumLibraryIndex);
-  auto libraries = roots;
+  BoundedReader<kMaximumLibraryIndex> reader;
+  std::set<std::filesystem::path> libraries;
   for (const auto &root : roots) {
-    for (auto &path : vdfValues(
-             reader.read(root / "steamapps/libraryfolders.vdf"), "path")) {
-      libraries.emplace(std::move(path));
+    auto index = reader.read(root / "steamapps/libraryfolders.vdf");
+    while (const auto path = nextVdfValue(index, R"("path")")) {
+      libraries.emplace(*path);
     }
   }
+  libraries.merge(roots);
   return libraries;
 }
 
@@ -145,7 +142,7 @@ std::set<std::string> steamIdsForProgram(std::string_view program,
   if (program.empty()) {
     return result;
   }
-  BoundedReader reader(kMaximumEnvironment);
+  BoundedReader<kMaximumEnvironment> reader;
   std::error_code error;
   std::filesystem::directory_iterator it(proc, error);
   for (; !error && it != std::filesystem::directory_iterator();
@@ -159,21 +156,22 @@ std::set<std::string> steamIdsForProgram(std::string_view program,
         !runsProgram(process, program, reader)) {
       continue;
     }
-    if (auto id = steamIdFromEnvironment(reader.read(process / "environ"))) {
-      result.insert(*std::move(id));
+    if (const auto id =
+            steamIdFromEnvironment(reader.read(process / "environ"))) {
+      result.emplace(*id);
     }
   }
   return result;
 }
 
 std::string steamGameName(const std::string &id) {
-  BoundedReader reader(kMaximumManifest);
+  BoundedReader<kMaximumManifest> reader;
   const auto manifest =
       std::filesystem::path("steamapps") / ("appmanifest_" + id + ".acf");
   for (const auto &library : steamLibraries()) {
-    if (auto names = vdfValues(reader.read(library / manifest), "name");
-        !names.empty()) {
-      return std::move(names.front());
+    auto text = reader.read(library / manifest);
+    if (const auto name = nextVdfValue(text, R"("name")")) {
+      return std::string(*name);
     }
   }
   return {};

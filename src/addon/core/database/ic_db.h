@@ -14,14 +14,12 @@ namespace inputcounter {
 
 class Database final {
 public:
-  /// Opens the database at path, creating it if it does not exist.
   explicit Database(const std::string &path);
 
   void exec(const char *sql);
 
 private:
   friend class Statement;
-
   struct Close {
     void operator()(sqlite3 *db) const;
   };
@@ -37,7 +35,9 @@ public:
   void bindInt64(int index, std::int64_t value);
   void bindText(int index, const std::string &value);
   bool step();
+  void reset() noexcept;
 
+  /// SQLite converts NULL to zero; use columnIsNull to distinguish them.
   std::int64_t columnInt64(int index) const;
   std::string columnText(int index) const;
   bool columnIsNull(int index) const;

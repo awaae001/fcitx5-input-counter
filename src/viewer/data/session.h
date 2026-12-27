@@ -34,7 +34,7 @@ private:
     std::optional<ChartRange> customRange;
   };
 
-  void load(Selection selection);
+  void load();
   void finish(bool available);
 
   StatisticsClient client_;

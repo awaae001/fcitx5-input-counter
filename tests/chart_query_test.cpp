@@ -23,7 +23,8 @@ using inputcounter::test::require;
 constexpr StatisticsSummary kSinceEpoch{1, 0, 0, 0, true, 0};
 
 void require_contiguous(const ChartQuery &query, std::size_t size) {
-  require(query.bars.size() == size, "chart had the wrong bar count");
+  require(std::size_t(query.bars.size()) == size,
+          "chart had the wrong bar count");
   require(std::size_t(query.ranges.size()) == size,
           "bars and ranges did not match");
   for (std::size_t index = 1; index < size; ++index) {

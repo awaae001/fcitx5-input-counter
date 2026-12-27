@@ -10,15 +10,20 @@
 #include <QObject>
 #include <QString>
 
-#include "common/game_types.h"
 #include "common/statistics_types.h"
 #include "viewer/data/chart_query.h"
 
 namespace inputcounter {
 
+struct GameRow final {
+  QString id;
+  QString name;
+  bool isGame = false;
+};
+
 using SummaryResult = std::variant<StatisticsSummary, QString>;
 using BucketResult = std::variant<QList<InputCounts>, QString>;
-using GamesResult = std::variant<GameRecords, QString>;
+using GamesResult = std::variant<QList<GameRow>, QString>;
 using ActionResult = std::variant<std::monostate, QString>;
 
 class StatisticsClient final : public QObject {

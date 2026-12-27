@@ -15,15 +15,6 @@
 
 namespace inputcounter {
 
-namespace {
-
-bool isWordCharacter(UChar32 character) {
-  return u_isdigit(character) ||
-         u_getIntPropertyValue(character, UCHAR_SCRIPT) == USCRIPT_LATIN;
-}
-
-}
-
 std::string textFromKey(const fcitx::Key &key) {
   constexpr fcitx::KeyStates shortcutStates{
       fcitx::KeyState::Ctrl,   fcitx::KeyState::Alt,   fcitx::KeyState::Super,
@@ -44,6 +35,21 @@ TextCounter::TextCounter() {
 }
 
 std::size_t TextCounter::count(std::string_view text, bool &inWord) {
+  if (text.empty()) {
+    return 0;
+  }
+  const auto countCharacter = [&inWord](UChar32 character) {
+    const bool isWord =
+        u_isdigit(character) ||
+        u_getIntPropertyValue(character, UCHAR_SCRIPT) == USCRIPT_LATIN;
+    const bool counted = isWord ? !inWord : character >= 0x80;
+    inWord = isWord || (inWord && character == '\'');
+    return counted;
+  };
+  if (text.size() == 1 && static_cast<unsigned char>(text.front()) < 0x80) {
+    return countCharacter(text.front());
+  }
+
   UErrorCode status = U_ZERO_ERROR;
   UText utf8Text = UTEXT_INITIALIZER;
   const fcitx::UniqueCPtr<UText, utext_close> closeText(&utf8Text);
@@ -55,12 +61,7 @@ std::size_t TextCounter::count(std::string_view text, bool &inWord) {
   auto start = ubrk_first(iterator_.get());
   for (auto end = ubrk_next(iterator_.get()); end != UBRK_DONE;
        end = ubrk_next(iterator_.get())) {
-    const auto character = utext_char32At(&utf8Text, start);
-    const bool isWord = isWordCharacter(character);
-    if (isWord ? !inWord : character >= 0x80) {
-      ++result;
-    }
-    inWord = isWord || (inWord && character == '\'');
+    result += countCharacter(utext_char32At(&utf8Text, start));
     start = end;
   }
   return result;

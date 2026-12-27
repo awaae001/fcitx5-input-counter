@@ -36,12 +36,13 @@ void GameInputFilter::identify(fcitx::InputContext &inputContext) {
 }
 
 bool GameInputFilter::excludes(fcitx::InputContext &inputContext) {
-  const auto &state = *inputContext.propertyFor(&states_);
+  auto &state = *inputContext.propertyFor(&states_);
   if (inputContext.program().empty()) {
-    if (!state.asked) {
+    if (!state.isGame.has_value()) {
+      state.isGame = false;
       askAboutUnknownProgram(inputContext);
     }
-    return state.isGame.value_or(false);
+    return *state.isGame;
   }
 
   const auto &games = database_.games();
@@ -82,7 +83,6 @@ void GameInputFilter::askAboutGame(const std::string &id) {
 
 void GameInputFilter::askAboutUnknownProgram(
     fcitx::InputContext &inputContext) {
-  inputContext.propertyFor(&states_)->asked = true;
   FCITX_WARN() << "inputcounter cannot identify the program of an input "
                   "context from "
                << inputContext.frontendName();

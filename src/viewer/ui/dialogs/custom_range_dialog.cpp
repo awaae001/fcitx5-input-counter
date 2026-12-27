@@ -92,22 +92,17 @@ std::optional<ChartRange> chooseCustomRange(QWidget &parent,
   applyButton->setText(_("Apply"));
   layout->addWidget(buttons);
 
-  const auto selectedScale = [scale] {
-    return static_cast<ChartScale>(scale->currentData().toInt());
-  };
-  const auto selectedRange = [&] {
-    return ChartRange::create(start->dateTime(), end->dateTime(),
-                              selectedScale());
-  };
+  std::optional<ChartRange> selected;
   const auto updateBucketCount = [&] {
-    const auto result = selectedRange();
+    const auto unit = static_cast<ChartScale>(scale->currentData().toInt());
+    auto result = ChartRange::create(start->dateTime(), end->dateTime(), unit);
     if (const auto *rangeError = std::get_if<ChartRangeError>(&result)) {
+      selected.reset();
       if (*rangeError == ChartRangeError::TooManyBuckets) {
-        bucketCount->setText(
-            QString(_("%1 / %2 (over limit)"))
-                .arg(ChartRange::countBuckets(start->dateTime(),
-                                              end->dateTime(), selectedScale()))
-                .arg(ChartRange::kMaximumBuckets));
+        bucketCount->setText(QString(_("%1 / %2 (over limit)"))
+                                 .arg(ChartRange::countBuckets(
+                                     start->dateTime(), end->dateTime(), unit))
+                                 .arg(ChartRange::kMaximumBuckets));
       } else {
         bucketCount->setText(_("Invalid range"));
       }
@@ -117,8 +112,9 @@ std::optional<ChartRange> chooseCustomRange(QWidget &parent,
       return;
     }
 
+    selected = std::get<ChartRange>(std::move(result));
     bucketCount->setText(QStringLiteral("%1 / %2")
-                             .arg(std::get<ChartRange>(result).buckets().size())
+                             .arg(selected->buckets().size())
                              .arg(ChartRange::kMaximumBuckets));
     bucketCount->setStyleSheet(QString());
     applyButton->setEnabled(true);
@@ -131,20 +127,13 @@ std::optional<ChartRange> chooseCustomRange(QWidget &parent,
   QObject::connect(scale, &QComboBox::currentIndexChanged, &dialog,
                    updateBucketCount);
 
-  std::optional<ChartRange> selected;
   QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog,
                    &QDialog::reject);
-  QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
-    auto result = selectedRange();
-    if (auto *range = std::get_if<ChartRange>(&result)) {
-      selected = std::move(*range);
-      dialog.accept();
-    }
-  });
+  QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog,
+                   &QDialog::accept);
   updateBucketCount();
-
-  dialog.exec();
-  return selected;
+  return dialog.exec() == QDialog::Accepted ? std::move(selected)
+                                            : std::nullopt;
 }
 
 }

@@ -18,6 +18,7 @@ public:
   DatabaseManager();
 
   explicit DatabaseManager(const std::string &path);
+  DatabaseManager &operator=(DatabaseManager &&) = delete;
 
   StatisticsSummary summary(std::int64_t todayStart,
                             std::int64_t last24HoursStart,
@@ -26,7 +27,7 @@ public:
 
   const GameRecords &games() const { return games_; }
 
-  void setGame(const std::string &id, const GameRecord &game);
+  void setGame(const std::string &id, GameRecord game);
   void removeGame(const std::string &id);
   void recordChars(std::int64_t unixSeconds, std::uint64_t chars);
   void recordKeyPress(std::int64_t unixSeconds);
@@ -35,6 +36,7 @@ public:
 
 private:
   Database db_;
+  Statement bucket_;
   std::map<std::int64_t, InputCounts> pending_;
   GameRecords games_;
 };

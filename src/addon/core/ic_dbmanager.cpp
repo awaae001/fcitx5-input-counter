@@ -2,7 +2,10 @@
 
 #include "addon/core/ic_dbmanager.h"
 
+#include <utility>
+
 #include <fcitx-utils/fs.h>
+#include <fcitx-utils/misc.h>
 #include <fcitx-utils/standardpaths.h>
 
 #include "addon/core/database/ic_migrations.h"
@@ -27,9 +30,10 @@ std::uint64_t countAt(const Statement &stmt, int index) {
 
 DatabaseManager::DatabaseManager() : DatabaseManager(defaultDatabasePath()) {}
 
-DatabaseManager::DatabaseManager(const std::string &path) : db_(path) {
-  migrate(db_);
-
+DatabaseManager::DatabaseManager(const std::string &path)
+    : db_(openStatsDatabase(path)),
+      bucket_(db_, "SELECT SUM(chars), SUM(keys) FROM stats "
+                   "WHERE hour >= ?1 AND hour < ?2") {
   Statement stmt(db_, "SELECT app_id, name, is_game FROM games");
   while (stmt.step()) {
     games_.insert_or_assign(
@@ -68,32 +72,27 @@ StatisticsSummary DatabaseManager::summary(std::int64_t todayStart,
                                            std::int64_t last24HoursStart,
                                            std::int64_t last7DaysStart) {
   flush();
-  Statement stmt(db_, "SELECT COALESCE(SUM(chars), 0), "
-                      "COALESCE(SUM(chars) FILTER (WHERE hour >= ?1), 0), "
-                      "COALESCE(SUM(chars) FILTER (WHERE hour >= ?2), 0), "
-                      "COALESCE(SUM(chars) FILTER (WHERE hour >= ?3), 0), "
+  Statement stmt(db_, "SELECT SUM(chars), "
+                      "SUM(chars) FILTER (WHERE hour >= ?1), "
+                      "SUM(chars) FILTER (WHERE hour >= ?2), "
+                      "SUM(chars) FILTER (WHERE hour >= ?3), "
                       "MIN(hour) FROM stats");
   stmt.bindInt64(1, hourStartOf(todayStart));
   stmt.bindInt64(2, hourStartOf(last24HoursStart));
   stmt.bindInt64(3, hourStartOf(last7DaysStart));
   stmt.step();
-  const bool hasData = !stmt.columnIsNull(4);
-  return {
-      countAt(stmt, 0), countAt(stmt, 1), countAt(stmt, 2),
-      countAt(stmt, 3), hasData,          hasData ? stmt.columnInt64(4) : 0,
-  };
+  return {countAt(stmt, 0), countAt(stmt, 1),      countAt(stmt, 2),
+          countAt(stmt, 3), !stmt.columnIsNull(4), stmt.columnInt64(4)};
 }
 
 InputCounts DatabaseManager::countsBetween(std::int64_t start,
                                            std::int64_t end) {
   flush();
-  Statement stmt(
-      db_, "SELECT COALESCE(SUM(chars), 0), COALESCE(SUM(keys), 0) FROM stats "
-           "WHERE hour >= ?1 AND hour < ?2");
-  stmt.bindInt64(1, start);
-  stmt.bindInt64(2, end);
-  stmt.step();
-  return {countAt(stmt, 0), countAt(stmt, 1)};
+  const fcitx::ScopeExit release([this] { bucket_.reset(); });
+  bucket_.bindInt64(1, start);
+  bucket_.bindInt64(2, end);
+  bucket_.step();
+  return {countAt(bucket_, 0), countAt(bucket_, 1)};
 }
 
 void DatabaseManager::reset() {
@@ -102,14 +101,14 @@ void DatabaseManager::reset() {
   pending_.clear();
 }
 
-void DatabaseManager::setGame(const std::string &id, const GameRecord &game) {
+void DatabaseManager::setGame(const std::string &id, GameRecord game) {
   Statement stmt(db_, "INSERT OR REPLACE INTO games(app_id, name, is_game) "
                       "VALUES(?1, ?2, ?3)");
   stmt.bindText(1, id);
   stmt.bindText(2, game.name);
   stmt.bindInt64(3, game.isGame ? 1 : 0);
   stmt.step();
-  games_.insert_or_assign(id, game);
+  games_.insert_or_assign(id, std::move(game));
 }
 
 void DatabaseManager::removeGame(const std::string &id) {

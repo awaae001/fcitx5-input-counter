@@ -66,6 +66,8 @@ bool Statement::step() {
   return rc == SQLITE_ROW;
 }
 
+void Statement::reset() noexcept { sqlite3_reset(stmt_.get()); }
+
 std::int64_t Statement::columnInt64(int index) const {
   return sqlite3_column_int64(stmt_.get(), index);
 }

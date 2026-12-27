@@ -95,16 +95,14 @@ void GamesDialog::reload() {
     const auto selectedId =
         selected.isEmpty() ? QString() : selected.front()->text(kIdColumn);
     list.clear();
-    for (const auto &[id, game] : std::get<GameRecords>(result)) {
-      const auto appId = QString::fromStdString(id);
+    const auto &games = std::get<QList<GameRow>>(result);
+    for (const auto &[id, name, isGame] : games) {
       auto *item = new QTreeWidgetItem(&list);
-      item->setText(kNameColumn, game.name.empty()
-                                     ? QStringLiteral("Steam App ") + appId
-                                     : QString::fromStdString(game.name));
-      item->setText(kIdColumn, appId);
-      item->setCheckState(kNameColumn,
-                          game.isGame ? Qt::Checked : Qt::Unchecked);
-      if (appId == selectedId) {
+      item->setText(kNameColumn,
+                    name.isEmpty() ? QStringLiteral("Steam App ") + id : name);
+      item->setText(kIdColumn, id);
+      item->setCheckState(kNameColumn, isGame ? Qt::Checked : Qt::Unchecked);
+      if (id == selectedId) {
         list.setCurrentItem(item);
       }
     }

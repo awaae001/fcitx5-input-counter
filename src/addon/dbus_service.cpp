@@ -57,6 +57,7 @@ void DBusService::reset() {
 
 std::vector<DBusService::Game> DBusService::getGames() {
   std::vector<Game> result;
+  result.reserve(database_.games().size());
   for (const auto &[id, game] : database_.games()) {
     result.emplace_back(id, game.name, game.isGame);
   }

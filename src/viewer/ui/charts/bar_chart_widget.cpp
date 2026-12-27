@@ -144,6 +144,9 @@ BarChartWidget::BarChartWidget(QWidget *parent) : QWidget(parent) {
 }
 
 void BarChartWidget::setData(ChartBars data) {
+  const auto peak = std::ranges::max_element(std::as_const(data), {}, tallest);
+  const auto maximum = peak == data.cend() ? 0 : tallest(*peak);
+  axisMax_ = maximum ? axisMaximum(static_cast<double>(maximum)) : 0.0;
   data_ = std::move(data);
   update();
 }
@@ -153,12 +156,7 @@ void BarChartWidget::paintEvent(QPaintEvent *) {
   painter.setRenderHint(QPainter::Antialiasing);
   painter.fillRect(rect(), palette().color(QPalette::Base));
 
-  const auto maximumEntry = std::max_element(
-      data_.begin(), data_.end(), [](const auto &left, const auto &right) {
-        return tallest(left) < tallest(right);
-      });
-  const auto maximum = maximumEntry == data_.end() ? 0 : tallest(*maximumEntry);
-  if (data_.empty() || maximum == 0) {
+  if (axisMax_ == 0.0) {
     plotRect_ = {};
     slotWidth_ = 0.0;
     painter.setPen(palette().color(QPalette::PlaceholderText));
@@ -166,10 +164,9 @@ void BarChartWidget::paintEvent(QPaintEvent *) {
     return;
   }
 
-  const double axisMax = axisMaximum(static_cast<double>(maximum));
   const QFontMetrics metrics = painter.fontMetrics();
-  const int leftMargin = metrics.horizontalAdvance(
-                             formatCount(static_cast<std::uint64_t>(axisMax))) +
+  const int leftMargin = metrics.horizontalAdvance(formatCount(
+                             static_cast<std::uint64_t>(axisMax_))) +
                          2 * kLabelGap;
   plotRect_ =
       QRectF(leftMargin, kTopMargin, width() - leftMargin - kRightMargin,
@@ -181,15 +178,15 @@ void BarChartWidget::paintEvent(QPaintEvent *) {
   }
 
   slotWidth_ = plotRect_.width() / static_cast<int>(data_.size());
-  paintGrid(painter, plotRect_, leftMargin, axisMax, metrics, palette());
+  paintGrid(painter, plotRect_, leftMargin, axisMax_, metrics, palette());
   painter.setPen(QPen(palette().color(QPalette::Dark), 1));
   painter.drawLine(QPointF(plotRect_.left(), plotRect_.bottom()),
                    QPointF(plotRect_.right(), plotRect_.bottom()));
   painter.drawLine(QPointF(plotRect_.left(), plotRect_.top()),
                    QPointF(plotRect_.left(), plotRect_.bottom()));
-  paintBars(painter, data_, plotRect_, axisMax, slotWidth_, hoverIndex_,
+  paintBars(painter, data_, plotRect_, axisMax_, slotWidth_, hoverIndex_,
             palette());
-  paintHover(painter, data_, plotRect_, axisMax, slotWidth_, hoverIndex_,
+  paintHover(painter, data_, plotRect_, axisMax_, slotWidth_, hoverIndex_,
              metrics, palette());
 }
 
@@ -208,12 +205,12 @@ void BarChartWidget::mouseMoveEvent(QMouseEvent *event) {
   }
 
   if (index >= 0) {
-    QToolTip::showText(event->globalPosition().toPoint(),
-                       QString(_("%1\nCharacters: %2\nKey presses: %3"))
-                           .arg(data_[index].label,
-                                formatCount(data_[index].counts.chars),
-                                formatCount(data_[index].counts.keys)),
-                       this);
+    const auto &[label, counts] = data_.at(index);
+    QToolTip::showText(
+        event->globalPosition().toPoint(),
+        QString(_("%1\nCharacters: %2\nKey presses: %3"))
+            .arg(label, formatCount(counts.chars), formatCount(counts.keys)),
+        this);
   } else {
     QToolTip::hideText();
   }

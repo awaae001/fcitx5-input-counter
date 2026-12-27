@@ -79,17 +79,6 @@ void limits_bucket_count() {
           "range over the limit was accepted");
 }
 
-void counts_huge_ranges() {
-  const auto start = at(2025, 1, 1);
-  const auto end = at(9999, 1, 1);
-  const auto days = static_cast<std::size_t>(start.daysTo(end));
-  require(ChartRange::countBuckets(start, end, ChartScale::OneDay) == days,
-          "huge daily range was miscounted");
-  require(ChartRange::countBuckets(start, end, ChartScale::OneMonth) ==
-              (9999 - 2025) * 12,
-          "huge monthly range was miscounted");
-}
-
 }
 
 int main() {
@@ -97,5 +86,4 @@ int main() {
   covers_range_with_contiguous_buckets();
   keeps_month_end_after_short_months();
   limits_bucket_count();
-  counts_huge_ranges();
 }

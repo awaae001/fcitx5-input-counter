@@ -3,10 +3,8 @@
 #include "viewer/data/session.h"
 
 #include <utility>
-
-#include <QDateTime>
-
 #include <fcitx-utils/i18n.h>
+#include <QDateTime>
 
 namespace inputcounter {
 
@@ -21,59 +19,55 @@ void Session::refresh(ChartPage page,
   }
   busy_ = true;
   emit stateChanged(busy_, available_);
-  load(selection_);
+  load();
 }
 
-void Session::load(Selection selection) {
+void Session::load() {
   const auto now = QDateTime::currentSecsSinceEpoch();
-  client_.getSummary(
-      summaryQuery(now),
-      [this, now, selection = std::move(selection)](SummaryResult result) {
-        if (refreshQueued_) {
-          finish(available_);
-          return;
-        }
-        if (const auto *error = std::get_if<QString>(&result)) {
-          emit unavailable(*error);
-          finish(false);
-          return;
-        }
+  client_.getSummary(summaryQuery(now), [this, now](SummaryResult result) {
+    if (refreshQueued_) {
+      finish(available_);
+      return;
+    }
+    if (const auto *error = std::get_if<QString>(&result)) {
+      emit unavailable(*error);
+      finish(false);
+      return;
+    }
 
-        const auto summary = std::get<StatisticsSummary>(result);
-        auto query = chartQuery(
-            selection.page, summary,
-            selection.customRange ? &*selection.customRange : nullptr, now);
-        if (query.ranges.empty()) {
-          emit snapshotReady(selection.page, {summary, {}});
+    const auto summary = std::get<StatisticsSummary>(result);
+    const auto &[page, range] = selection_;
+    auto query = chartQuery(page, summary, range ? &*range : nullptr, now);
+    if (query.ranges.empty()) {
+      emit snapshotReady(page, {summary, {}});
+      finish(true);
+      return;
+    }
+    client_.getBucketCounts(
+        query.ranges, [this, page, summary, bars = std::move(query.bars)](
+                          BucketResult result) mutable {
+          if (refreshQueued_) {
+            finish(available_);
+            return;
+          }
+          if (const auto *error = std::get_if<QString>(&result)) {
+            emit unavailable(*error);
+            finish(false);
+            return;
+          }
+          const auto &counts = std::get<QList<InputCounts>>(result);
+          if (counts.size() != bars.size()) {
+            emit unavailable(QString(_("Invalid statistics reply")));
+            finish(false);
+            return;
+          }
+          for (qsizetype i = 0; i < bars.size(); ++i) {
+            bars[i].counts = counts[i];
+          }
+          emit snapshotReady(page, {summary, std::move(bars)});
           finish(true);
-          return;
-        }
-        client_.getBucketCounts(
-            query.ranges,
-            [this, page = selection.page, summary,
-             bars = std::move(query.bars)](BucketResult result) mutable {
-              if (refreshQueued_) {
-                finish(available_);
-                return;
-              }
-              if (const auto *error = std::get_if<QString>(&result)) {
-                emit unavailable(*error);
-                finish(false);
-                return;
-              }
-              const auto &counts = std::get<QList<InputCounts>>(result);
-              if (std::size_t(counts.size()) != bars.size()) {
-                emit unavailable(QString(_("Invalid statistics reply")));
-                finish(false);
-                return;
-              }
-              for (std::size_t i = 0; i < bars.size(); ++i) {
-                bars[i].counts = counts[i];
-              }
-              emit snapshotReady(page, {summary, std::move(bars)});
-              finish(true);
-            });
-      });
+        });
+  });
 }
 
 void Session::reset() {
@@ -98,7 +92,7 @@ void Session::reset() {
 void Session::finish(bool available) {
   available_ = available;
   if (std::exchange(refreshQueued_, false)) {
-    load(selection_);
+    load();
     return;
   }
   busy_ = false;

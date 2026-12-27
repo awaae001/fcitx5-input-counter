@@ -4,7 +4,6 @@
 #define FCITX5_INPUT_COUNTER_VIEWER_DATA_CHART_QUERY_H
 
 #include <cstdint>
-#include <vector>
 
 #include <QList>
 #include <QString>
@@ -14,7 +13,6 @@
 namespace inputcounter {
 
 class ChartRange;
-
 enum class ChartPage {
   Last24Hours,
   Last7Days,
@@ -35,7 +33,7 @@ struct ChartBar final {
   InputCounts counts{};
 };
 
-using ChartBars = std::vector<ChartBar>;
+using ChartBars = QList<ChartBar>;
 
 struct ChartQuery final {
   QList<TimeRange> ranges;

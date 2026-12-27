@@ -4,10 +4,11 @@
 #define FCITX5_INPUT_COUNTER_VIEWER_DATA_CHART_RANGE_H
 
 #include <cstddef>
+#include <span>
 #include <variant>
-#include <vector>
 
 #include <QDateTime>
+#include <QList>
 
 #include "common/statistics_types.h"
 
@@ -49,13 +50,15 @@ public:
   const QDateTime &end() const { return buckets_.back().end; }
   ChartScale scale() const { return scale_; }
 
-  const std::vector<TimeBucket> &buckets() const { return buckets_; }
+  std::span<const TimeBucket> buckets() const {
+    return {buckets_.constData(), std::size_t(buckets_.size())};
+  }
 
 private:
-  ChartRange(ChartScale scale, std::vector<TimeBucket> buckets);
+  ChartRange(ChartScale scale, QList<TimeBucket> buckets);
 
   ChartScale scale_;
-  std::vector<TimeBucket> buckets_;
+  QList<TimeBucket> buckets_;
 };
 
 }

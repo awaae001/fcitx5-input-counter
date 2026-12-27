@@ -71,7 +71,7 @@ QDateTime ceilToHour(QDateTime value) {
   return floored < value ? floored.addSecs(60 * 60) : floored;
 }
 
-ChartRange::ChartRange(ChartScale scale, std::vector<TimeBucket> buckets)
+ChartRange::ChartRange(ChartScale scale, QList<TimeBucket> buckets)
     : scale_(scale), buckets_(std::move(buckets)) {}
 
 std::size_t ChartRange::countBuckets(QDateTime start, QDateTime end,
@@ -109,7 +109,7 @@ ChartRange::create(QDateTime start, QDateTime end, ChartScale scale) {
   }
 
   const auto step = stepOf(scale);
-  std::vector<TimeBucket> buckets;
+  QList<TimeBucket> buckets;
   buckets.reserve(count);
   auto cursor = start;
   for (std::size_t index = 1; index <= count; ++index) {

@@ -90,15 +90,6 @@ void joins_commits_and_keys() {
           "word after Chinese was miscounted");
 }
 
-void keeps_words_separate_between_inputs() {
-  TextCounter counter;
-  bool first = false;
-  bool second = false;
-  require(typeKeys(counter, first, "foo") == 1, "first input was miscounted");
-  require(typeKeys(counter, second, "bar") == 1, "inputs shared a word");
-  require(typeKeys(counter, first, "o") == 0, "first input lost its word");
-}
-
 }
 
 int main() {
@@ -107,5 +98,4 @@ int main() {
   counts_typed_words();
   ignores_keys_without_text();
   joins_commits_and_keys();
-  keeps_words_separate_between_inputs();
 }

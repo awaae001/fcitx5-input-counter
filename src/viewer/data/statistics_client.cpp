@@ -47,6 +47,13 @@ const QDBusArgument &operator>>(const QDBusArgument &argument,
   return argument;
 }
 
+const QDBusArgument &operator>>(const QDBusArgument &argument, GameRow &game) {
+  argument.beginStructure();
+  argument >> game.id >> game.name >> game.isGame;
+  argument.endStructure();
+  return argument;
+}
+
 namespace {
 
 constexpr int kTimeoutMilliseconds = 3000;
@@ -116,21 +123,7 @@ void StatisticsClient::reset(std::function<void(ActionResult)> callback) {
 void StatisticsClient::getGames(std::function<void(GamesResult)> callback) {
   callAsync(*this, "GetGames", {}, std::move(callback),
             [](const QVariantList &values) {
-              GameRecords games;
-              const auto argument = values[0].value<QDBusArgument>();
-              argument.beginArray();
-              while (!argument.atEnd()) {
-                QString id;
-                QString name;
-                bool isGame = false;
-                argument.beginStructure();
-                argument >> id >> name >> isGame;
-                argument.endStructure();
-                games.insert_or_assign(id.toStdString(),
-                                       GameRecord{name.toStdString(), isGame});
-              }
-              argument.endArray();
-              return games;
+              return qdbus_cast<QList<GameRow>>(values[0]);
             });
 }
 

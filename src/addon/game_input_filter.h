@@ -41,10 +41,8 @@ public:
 private:
   struct ContextState final : public fcitx::InputContextProperty {
     std::set<std::string> steamIds;
-    // Only used for contexts without a program name: there is nothing to
-    // remember them by, so the answer lives as long as the context.
+    // No value until we ask; count input while the answer is pending.
     std::optional<bool> isGame;
-    bool asked = false;
   };
 
   void askAboutGame(const std::string &id);

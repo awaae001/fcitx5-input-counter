@@ -2,7 +2,6 @@
 
 #include "addon/core/ic_steam.h"
 
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <set>
@@ -83,11 +82,15 @@ void reads_name_from_configured_library() {
   ::setenv("HOME", home.path().c_str(), 1);
   ::setenv("XDG_DATA_HOME", (home.path() / "data").c_str(), 1);
   writeFile(home.path() / ".local/share/Steam/steamapps/libraryfolders.vdf",
-            "\"libraryfolders\"\n{\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"" +
-                library.string() + "\"\n\t\t\"label\"\t\t\"\"\n\t}\n}\n");
-  writeFile(library / "steamapps/appmanifest_413150.acf",
-            "\"AppState\"\n{\n\t\"appid\"\t\t\"413150\"\n"
-            "\t\"name\"\t\t\"Stardew Valley\"\n}\n");
+            R"("libraryfolders" { "0" { "path" ")" + home.path().string() +
+                R"(/missing" } "1" { "path" ")" + library.string() +
+                R"(" } })");
+  writeFile(library / "steamapps/appmanifest_413150.acf", R"("AppState" {
+    "appid" "413150"
+    "name" ""
+    "name" "Stardew Valley"
+    "name" "Another name"
+  })");
 
   require(steamGameName("413150") == "Stardew Valley",
           "name was not found in the configured library");
