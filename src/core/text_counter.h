@@ -4,6 +4,7 @@
 #define FCITX5_INPUT_COUNTER_TEXT_COUNTER_H
 
 #include <cstddef>
+#include <string>
 #include <string_view>
 
 #include <fcitx-utils/key.h>
@@ -13,6 +14,8 @@
 
 namespace inputcounter {
 
+std::string textFromKey(const fcitx::Key &key);
+
 class TextCounter final {
 public:
   TextCounter();
@@ -20,9 +23,7 @@ public:
   TextCounter(const TextCounter &) = delete;
   TextCounter &operator=(const TextCounter &) = delete;
 
-  static bool isPrintableKey(const fcitx::Key &key);
-
-  std::size_t count(std::string_view text);
+  std::size_t count(std::string_view text, bool &inWord);
 
 private:
   fcitx::UniqueCPtr<UBreakIterator, ubrk_close> iterator_;

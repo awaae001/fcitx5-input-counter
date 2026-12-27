@@ -33,9 +33,12 @@ constexpr std::uint64_t kFlushIntervalUsec = 60 * 1000 * 1000;
 
 Addon::Addon(fcitx::AddonManager *manager)
     : instance_(manager->instance()),
+      wordStates_([](fcitx::InputContext &) { return new WordState; }),
       gameFilter_(instance_->inputContextManager(), database_,
                   *manager->addon("notifications", true)) {
   settings_.reload();
+  instance_->inputContextManager().registerProperty("inputCounterWord",
+                                                    &wordStates_);
   manager->addon("dbus")->call<fcitx::IDBusModule::bus>()->addObjectVTable(
       dbus::kPath, dbus::kInterface, dbusService_);
 
@@ -97,10 +100,8 @@ Addon::Addon(fcitx::AddonManager *manager)
           EventType::InputContextKeyEvent, EventWatcherPhase::PostInputMethod,
           [this](fcitx::Event &event) {
             const auto &key = static_cast<fcitx::KeyEvent &>(event);
-            if (!key.isRelease() && !key.filtered() &&
-                TextCounter::isPrintableKey(key.key()) &&
-                shouldCount(*key.inputContext())) {
-              database_.recordChars(std::time(nullptr), 1);
+            if (!key.isRelease() && !key.filtered()) {
+              record(*key.inputContext(), textFromKey(key.key()));
             }
           }),
   };
@@ -133,16 +134,17 @@ Addon::EventWatcher Addon::watchCommits(fcitx::EventType type) {
   return instance_->watchEvent(
       type, fcitx::EventWatcherPhase::Default, [this](fcitx::Event &event) {
         const auto &commit = static_cast<CommitEvent &>(event);
-        if (!commit.text().empty() && shouldCount(*commit.inputContext())) {
-          database_.recordChars(std::time(nullptr),
-                                textCounter_.count(commit.text()));
-        }
+        record(*commit.inputContext(), commit.text());
       });
 }
 
-bool Addon::shouldCount(fcitx::InputContext &inputContext) {
-  return !paused_ && (!*settings_.steamGameExclusion ||
-                      !gameFilter_.excludes(inputContext));
+void Addon::record(fcitx::InputContext &inputContext, std::string_view text) {
+  const auto count =
+      textCounter_.count(text, inputContext.propertyFor(&wordStates_)->inWord);
+  if (count > 0 && !paused_ &&
+      (!*settings_.steamGameExclusion || !gameFilter_.excludes(inputContext))) {
+    database_.recordChars(std::time(nullptr), count);
+  }
 }
 
 void Addon::identifyFocused() {

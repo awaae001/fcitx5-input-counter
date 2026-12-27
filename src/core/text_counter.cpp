@@ -5,12 +5,35 @@
 #include <cstdint>
 #include <stdexcept>
 
+#include <fcitx-utils/keysym.h>
+
 #include <unicode/ubrk.h>
 #include <unicode/uchar.h>
+#include <unicode/uscript.h>
 #include <unicode/utext.h>
 #include <unicode/utypes.h>
 
 namespace inputcounter {
+
+namespace {
+
+bool isWordCharacter(UChar32 character) {
+  return u_isdigit(character) ||
+         u_getIntPropertyValue(character, UCHAR_SCRIPT) == USCRIPT_LATIN;
+}
+
+}
+
+std::string textFromKey(const fcitx::Key &key) {
+  constexpr fcitx::KeyStates shortcutStates{
+      fcitx::KeyState::Ctrl,   fcitx::KeyState::Alt,   fcitx::KeyState::Super,
+      fcitx::KeyState::Super2, fcitx::KeyState::Hyper, fcitx::KeyState::Hyper2,
+      fcitx::KeyState::Meta};
+  if (key.states().testAny(shortcutStates) || key.sym() == FcitxKey_BackSpace) {
+    return {};
+  }
+  return fcitx::Key::keySymToUTF8(key.sym());
+}
 
 TextCounter::TextCounter() {
   UErrorCode status = U_ZERO_ERROR;
@@ -20,16 +43,7 @@ TextCounter::TextCounter() {
   }
 }
 
-bool TextCounter::isPrintableKey(const fcitx::Key &key) {
-  constexpr fcitx::KeyStates shortcutStates{
-      fcitx::KeyState::Ctrl,   fcitx::KeyState::Alt,   fcitx::KeyState::Super,
-      fcitx::KeyState::Super2, fcitx::KeyState::Hyper, fcitx::KeyState::Hyper2,
-      fcitx::KeyState::Meta};
-  return !key.isModifier() && !key.states().testAny(shortcutStates) &&
-         u_charType(fcitx::Key::keySymToUnicode(key.sym())) != U_CONTROL_CHAR;
-}
-
-std::size_t TextCounter::count(std::string_view text) {
+std::size_t TextCounter::count(std::string_view text, bool &inWord) {
   UErrorCode status = U_ZERO_ERROR;
   UText utf8Text = UTEXT_INITIALIZER;
   const fcitx::UniqueCPtr<UText, utext_close> closeText(&utf8Text);
@@ -38,9 +52,16 @@ std::size_t TextCounter::count(std::string_view text) {
   ubrk_setUText(iterator_.get(), &utf8Text, &status);
 
   std::size_t result = 0;
-  ubrk_first(iterator_.get());
-  while (ubrk_next(iterator_.get()) != UBRK_DONE) {
-    ++result;
+  auto start = ubrk_first(iterator_.get());
+  for (auto end = ubrk_next(iterator_.get()); end != UBRK_DONE;
+       end = ubrk_next(iterator_.get())) {
+    const auto character = utext_char32At(&utf8Text, start);
+    const bool isWord = isWordCharacter(character);
+    if (isWord ? !inWord : character >= 0x80) {
+      ++result;
+    }
+    inWord = isWord || (inWord && character == '\'');
+    start = end;
   }
   return result;
 }
