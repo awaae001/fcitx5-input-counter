@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-#include "core/database_manager.h"
+#include "addon/core/ic_dbmanager.h"
 
-#include "core/database/ic_db.h"
+#include "addon/core/database/ic_db.h"
 #include "test_support.h"
 
 namespace {

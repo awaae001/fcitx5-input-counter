@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-#include "core/steam_games.h"
+#include "addon/core/ic_steam.h"
 
 #include <algorithm>
 #include <cstddef>
+#include <optional>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -30,11 +31,32 @@ bool isValidId(std::string_view id) {
          std::all_of(id.begin(), id.end(), fcitx::charutils::isdigit);
 }
 
+std::optional<std::string>
+steamIdFromEnvironment(std::string_view environment) {
+  std::string_view app;
+  std::string_view game;
+  for (auto end = environment.find('\0'); end != std::string_view::npos;
+       end = environment.find('\0')) {
+    auto entry = environment.substr(0, end);
+    environment.remove_prefix(end + 1);
+    if (fcitx::stringutils::consumePrefix(entry, "SteamAppId=")) {
+      app = entry;
+    } else if (fcitx::stringutils::consumePrefix(entry, "SteamGameId=")) {
+      game = entry;
+    }
+  }
+  for (const auto id : {app, game}) {
+    if (isValidId(id)) {
+      return std::string(id);
+    }
+  }
+  return std::nullopt;
+}
+
 class BoundedReader final {
 public:
   explicit BoundedReader(std::size_t capacity) : buffer_(capacity, '\0') {}
 
-  /// The view is invalidated by the next call.
   std::string_view read(const std::filesystem::path &path) {
     const auto file = fcitx::StandardPaths::openPath(path);
     std::size_t size = 0;
@@ -115,28 +137,6 @@ std::set<std::filesystem::path> steamLibraries() {
   return libraries;
 }
 
-}
-
-std::optional<std::string>
-steamIdFromEnvironment(std::string_view environment) {
-  std::string_view app;
-  std::string_view game;
-  for (auto end = environment.find('\0'); end != std::string_view::npos;
-       end = environment.find('\0')) {
-    auto entry = environment.substr(0, end);
-    environment.remove_prefix(end + 1);
-    if (fcitx::stringutils::consumePrefix(entry, "SteamAppId=")) {
-      app = entry;
-    } else if (fcitx::stringutils::consumePrefix(entry, "SteamGameId=")) {
-      game = entry;
-    }
-  }
-  for (const auto id : {app, game}) {
-    if (isValidId(id)) {
-      return std::string(id);
-    }
-  }
-  return std::nullopt;
 }
 
 std::set<std::string> steamIdsForProgram(std::string_view program,

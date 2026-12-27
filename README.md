@@ -62,7 +62,7 @@ ctest --preset debug
 | Path | Contents |
 | --- | --- |
 | `src/common` | Types and D-Bus names shared by the addon and the viewer |
-| `src/core` | Counting, SQLite storage, and Steam game detection |
+| `src/addon/core` | Counting, SQLite storage, and Steam game detection |
 | `src/addon` | Fcitx addon: events, settings, notifications, D-Bus service |
 | `src/viewer` | Qt statistics viewer |
 | `tests` | Unit tests |

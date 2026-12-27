@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
 
-#ifndef FCITX5_INPUT_COUNTER_DATABASE_MANAGER_H
-#define FCITX5_INPUT_COUNTER_DATABASE_MANAGER_H
+#ifndef FCITX5_INPUT_COUNTER_IC_DBMANAGER_H
+#define FCITX5_INPUT_COUNTER_IC_DBMANAGER_H
 
 #include <cstdint>
 #include <map>
 #include <string>
 
+#include "addon/core/database/ic_db.h"
 #include "common/game_types.h"
 #include "common/statistics_types.h"
-#include "core/database/ic_db.h"
 
 namespace inputcounter {
 

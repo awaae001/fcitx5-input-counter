@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 
-#include "core/database_manager.h"
+#include "addon/core/ic_dbmanager.h"
 
 #include <fcitx-utils/fs.h>
 #include <fcitx-utils/standardpaths.h>
 
-#include "core/database/ic_migrations.h"
+#include "addon/core/database/ic_migrations.h"
 
 namespace inputcounter {
 
@@ -17,6 +17,10 @@ std::string defaultDatabasePath() {
               "fcitx5/input-counter";
   fcitx::fs::makePath(base);
   return (base / "stats.db").string();
+}
+
+std::uint64_t countAt(const Statement &stmt, int index) {
+  return static_cast<std::uint64_t>(stmt.columnInt64(index));
 }
 
 }
@@ -75,12 +79,8 @@ StatisticsSummary DatabaseManager::summary(std::int64_t todayStart,
   stmt.step();
   const bool hasData = !stmt.columnIsNull(4);
   return {
-      stmt.columnCount(0),
-      stmt.columnCount(1),
-      stmt.columnCount(2),
-      stmt.columnCount(3),
-      hasData,
-      hasData ? stmt.columnInt64(4) : 0,
+      countAt(stmt, 0), countAt(stmt, 1), countAt(stmt, 2),
+      countAt(stmt, 3), hasData,          hasData ? stmt.columnInt64(4) : 0,
   };
 }
 
@@ -93,7 +93,7 @@ InputCounts DatabaseManager::countsBetween(std::int64_t start,
   stmt.bindInt64(1, start);
   stmt.bindInt64(2, end);
   stmt.step();
-  return {stmt.columnCount(0), stmt.columnCount(1)};
+  return {countAt(stmt, 0), countAt(stmt, 1)};
 }
 
 void DatabaseManager::reset() {

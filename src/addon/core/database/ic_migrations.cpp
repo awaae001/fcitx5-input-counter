@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-#include "core/database/ic_migrations.h"
+#include "addon/core/database/ic_migrations.h"
 
 #include <cstdint>
 
-#include "core/database/ic_db.h"
+#include "addon/core/database/ic_db.h"
 #include "ic_sql.h"
 
 namespace inputcounter {

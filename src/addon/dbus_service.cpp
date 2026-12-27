@@ -7,8 +7,8 @@
 
 #include <fcitx-utils/dbus/objectvtable.h>
 
+#include "addon/core/ic_dbmanager.h"
 #include "common/dbus_protocol.h"
-#include "core/database_manager.h"
 
 namespace inputcounter {
 

@@ -6,6 +6,5 @@ target_compile_definitions(inputcounter-common INTERFACE
 )
 target_link_libraries(inputcounter-common INTERFACE Fcitx5::Utils)
 
-add_subdirectory(core)
 add_subdirectory(addon)
 add_subdirectory(viewer)

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-#ifndef FCITX5_INPUT_COUNTER_TEXT_COUNTER_H
-#define FCITX5_INPUT_COUNTER_TEXT_COUNTER_H
+#ifndef FCITX5_INPUT_COUNTER_IC_TEXT_H
+#define FCITX5_INPUT_COUNTER_IC_TEXT_H
 
 #include <cstddef>
 #include <string>
@@ -19,9 +19,6 @@ std::string textFromKey(const fcitx::Key &key);
 class TextCounter final {
 public:
   TextCounter();
-
-  TextCounter(const TextCounter &) = delete;
-  TextCounter &operator=(const TextCounter &) = delete;
 
   std::size_t count(std::string_view text, bool &inWord);
 

@@ -4,12 +4,11 @@
 
 为 Fcitx5 添加每日输入计数，记录打字数
 
-一个 Fcitx5 插件，在 Fcitx 状态栏添加一个“输入计数器”按钮。内置 Qt 统计窗口。
+一个 Fcitx5 插件，在 Fcitx 状态栏添加一个“输入计数器”按钮。内置 Qt 统计窗口，查看您每日战况。
 
 - 统计 Fcitx 输入法发出的 `InputContextCommitString` 和 `InputContextCommitStringWithCursor` 事件。
 - 统计 Fcitx 直接传递给应用的可打印按键，包括普通英文直输。
 - 对每个提交事件的文本，按 UAX #29 定义的 Unicode 扩展字素簇计数，包括空白字符和标点。例如，`👨‍👩‍👧‍👦` 计为一个字素簇。
-- 计数先缓存在内存中，每 60 秒、插件关闭时，以及点击统计按钮时写入数据库。
 
 ## 游戏输入排除
 
@@ -59,7 +58,7 @@ ctest --preset debug
 | 路径 | 内容 |
 | --- | --- |
 | `src/common` | 插件和查看器共用的类型与 D-Bus 名称 |
-| `src/core` | 计数、SQLite 存储和 Steam 游戏检测 |
+| `src/addon/core` | 计数、SQLite 存储和 Steam 游戏检测 |
 | `src/addon` | Fcitx 插件：事件、设置、通知和 D-Bus 服务 |
 | `src/viewer` | Qt 统计查看器 |
 | `tests` | 单元测试 |

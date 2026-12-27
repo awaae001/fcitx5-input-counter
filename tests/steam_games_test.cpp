@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "core/steam_games.h"
+#include "addon/core/ic_steam.h"
 
 #include <cstdlib>
 #include <filesystem>
@@ -15,7 +15,6 @@ namespace {
 
 using namespace std::string_view_literals;
 using inputcounter::steamGameName;
-using inputcounter::steamIdFromEnvironment;
 using inputcounter::steamIdsForProgram;
 using inputcounter::test::require;
 using inputcounter::test::TemporaryDirectory;
@@ -29,14 +28,20 @@ void writeFile(const std::filesystem::path &path, std::string_view content) {
 }
 
 void detects_id_in_environment() {
-  require(steamIdFromEnvironment(kGameEnvironment) == "413150",
-          "AppID detection failed");
-  require(steamIdFromEnvironment("SteamGameId=413150\0"sv) == "413150",
+  const TemporaryDirectory proc;
+  using Ids = std::set<std::string>;
+  writeFile(proc.path() / "123/comm", "game\n");
+  const auto idsIn = [&proc](std::string_view environment) {
+    writeFile(proc.path() / "123/environ", environment);
+    return steamIdsForProgram("game", proc.path());
+  };
+
+  require(idsIn(kGameEnvironment) == Ids{"413150"}, "AppID detection failed");
+  require(idsIn("SteamGameId=413150\0"sv) == Ids{"413150"},
           "GameID fallback failed");
-  require(!steamIdFromEnvironment("SteamAppId=0\0SteamGameId=../../bad\0"sv),
+  require(idsIn("SteamAppId=0\0SteamGameId=../../bad\0"sv).empty(),
           "invalid AppID accepted");
-  require(!steamIdFromEnvironment("SteamAppId=413150"),
-          "truncated environment accepted");
+  require(idsIn("SteamAppId=413150").empty(), "truncated environment accepted");
 }
 
 void finds_games_by_program_name() {

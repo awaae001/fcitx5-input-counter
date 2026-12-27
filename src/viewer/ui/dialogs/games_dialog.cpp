@@ -43,7 +43,6 @@ GamesDialog::GamesDialog(StatisticsClient &client, QWidget *parent)
   auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
   buttons->addButton(&removeButton_, QDialogButtonBox::ActionRole);
   removeButton_.setEnabled(false);
-  // Otherwise pressing Enter in the list would remove a game.
   removeButton_.setAutoDefault(false);
 
   auto *layout = new QVBoxLayout(this);
@@ -51,21 +50,30 @@ GamesDialog::GamesDialog(StatisticsClient &client, QWidget *parent)
   layout->addWidget(&list_, 1);
   layout->addWidget(buttons);
 
+  const auto finishChange = [dialog = QPointer(this)](ActionResult result) {
+    if (!dialog) {
+      return;
+    }
+    if (const auto *error = std::get_if<QString>(&result)) {
+      dialog->showError(*error);
+    }
+    dialog->reload();
+  };
+
   connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-  connect(&removeButton_, &QPushButton::clicked, this,
-          &GamesDialog::removeSelected);
+  connect(&removeButton_, &QPushButton::clicked, this, [this, finishChange] {
+    for (const auto *item : list_.selectedItems()) {
+      client_.removeGame(item->text(kIdColumn), finishChange);
+    }
+  });
   connect(&list_, &QTreeWidget::itemSelectionChanged, this, [this] {
     removeButton_.setEnabled(!list_.selectedItems().isEmpty());
   });
   connect(&list_, &QTreeWidget::itemChanged, this,
-          [this](QTreeWidgetItem *item) {
+          [this, finishChange](QTreeWidgetItem *item) {
             client_.setGame(item->text(kIdColumn),
                             item->checkState(kNameColumn) == Qt::Checked,
-                            [dialog = QPointer(this)](ActionResult result) {
-                              if (dialog) {
-                                dialog->finishChange(result);
-                              }
-                            });
+                            finishChange);
           });
 
   reload();
@@ -80,47 +88,28 @@ void GamesDialog::reload() {
       dialog->showError(*error);
       return;
     }
-    dialog->showGames(std::get<GameRecords>(result));
-  });
-}
 
-void GamesDialog::removeSelected() {
-  for (const auto *item : list_.selectedItems()) {
-    client_.removeGame(item->text(kIdColumn),
-                       [dialog = QPointer(this)](ActionResult result) {
-                         if (dialog) {
-                           dialog->finishChange(result);
-                         }
-                       });
-  }
-}
-
-void GamesDialog::finishChange(const ActionResult &result) {
-  if (const auto *error = std::get_if<QString>(&result)) {
-    showError(*error);
-  }
-  reload();
-}
-
-void GamesDialog::showGames(const GameRecords &games) {
-  const QSignalBlocker blocker(&list_);
-  const auto selected = list_.selectedItems();
-  const auto selectedId =
-      selected.isEmpty() ? QString() : selected.front()->text(kIdColumn);
-  list_.clear();
-  for (const auto &[id, game] : games) {
-    const auto appId = QString::fromStdString(id);
-    auto *item = new QTreeWidgetItem(&list_);
-    item->setText(kNameColumn, game.name.empty()
-                                   ? QStringLiteral("Steam App ") + appId
-                                   : QString::fromStdString(game.name));
-    item->setText(kIdColumn, appId);
-    item->setCheckState(kNameColumn, game.isGame ? Qt::Checked : Qt::Unchecked);
-    if (appId == selectedId) {
-      list_.setCurrentItem(item);
+    auto &list = dialog->list_;
+    const QSignalBlocker blocker(&list);
+    const auto selected = list.selectedItems();
+    const auto selectedId =
+        selected.isEmpty() ? QString() : selected.front()->text(kIdColumn);
+    list.clear();
+    for (const auto &[id, game] : std::get<GameRecords>(result)) {
+      const auto appId = QString::fromStdString(id);
+      auto *item = new QTreeWidgetItem(&list);
+      item->setText(kNameColumn, game.name.empty()
+                                     ? QStringLiteral("Steam App ") + appId
+                                     : QString::fromStdString(game.name));
+      item->setText(kIdColumn, appId);
+      item->setCheckState(kNameColumn,
+                          game.isGame ? Qt::Checked : Qt::Unchecked);
+      if (appId == selectedId) {
+        list.setCurrentItem(item);
+      }
     }
-  }
-  removeButton_.setEnabled(!list_.selectedItems().isEmpty());
+    dialog->removeButton_.setEnabled(!list.selectedItems().isEmpty());
+  });
 }
 
 void GamesDialog::showError(const QString &error) {

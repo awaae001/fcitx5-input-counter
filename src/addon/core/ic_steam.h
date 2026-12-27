@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: MIT
 
-#ifndef FCITX5_INPUT_COUNTER_STEAM_GAMES_H
-#define FCITX5_INPUT_COUNTER_STEAM_GAMES_H
+#ifndef FCITX5_INPUT_COUNTER_IC_STEAM_H
+#define FCITX5_INPUT_COUNTER_IC_STEAM_H
 
 #include <filesystem>
-#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
 
 namespace inputcounter {
-
-std::optional<std::string> steamIdFromEnvironment(std::string_view environment);
 
 std::set<std::string>
 steamIdsForProgram(std::string_view program,

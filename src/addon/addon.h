@@ -14,11 +14,11 @@
 #include <fcitx/inputcontextproperty.h>
 #include <fcitx/instance.h>
 
+#include "addon/core/ic_dbmanager.h"
+#include "addon/core/ic_text.h"
 #include "addon/dbus_service.h"
 #include "addon/game_input_filter.h"
 #include "addon/settings.h"
-#include "core/database_manager.h"
-#include "core/text_counter.h"
 
 namespace fcitx {
 class AddonManager;
@@ -39,6 +39,10 @@ private:
   struct WordState final : public fcitx::InputContextProperty {
     bool inWord = false;
   };
+
+  void registerActions();
+  void watchEvents();
+  void startFlushTimer();
 
   using EventWatcher =
       std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>>;

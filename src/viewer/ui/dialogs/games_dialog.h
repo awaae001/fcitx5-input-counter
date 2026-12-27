@@ -20,9 +20,6 @@ public:
 
 private:
   void reload();
-  void removeSelected();
-  void finishChange(const ActionResult &result);
-  void showGames(const GameRecords &games);
   void showError(const QString &error);
 
   StatisticsClient &client_;

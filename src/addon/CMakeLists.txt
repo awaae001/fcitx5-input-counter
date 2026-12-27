@@ -1,3 +1,5 @@
+add_subdirectory(core)
+
 add_library(inputcounter MODULE
     addon.cpp
     dbus_service.cpp

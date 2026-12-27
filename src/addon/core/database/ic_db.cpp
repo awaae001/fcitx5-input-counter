@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 
-#include "core/database/ic_db.h"
+#include "addon/core/database/ic_db.h"
 
 #include <cstddef>
 #include <stdexcept>
+
+#include <sqlite3.h>
 
 namespace inputcounter {
 
@@ -16,6 +18,8 @@ void check(sqlite3 *db, int rc, int expected = SQLITE_OK) {
 }
 
 }
+
+void Database::Close::operator()(sqlite3 *db) const { sqlite3_close(db); }
 
 Database::Database(const std::string &path) {
   sqlite3 *db = nullptr;
@@ -32,6 +36,10 @@ Database::Database(const std::string &path) {
 
 void Database::exec(const char *sql) {
   check(db_.get(), sqlite3_exec(db_.get(), sql, nullptr, nullptr, nullptr));
+}
+
+void Statement::Finalize::operator()(sqlite3_stmt *stmt) const {
+  sqlite3_finalize(stmt);
 }
 
 Statement::Statement(Database &database, const char *sql)
@@ -60,10 +68,6 @@ bool Statement::step() {
 
 std::int64_t Statement::columnInt64(int index) const {
   return sqlite3_column_int64(stmt_.get(), index);
-}
-
-std::uint64_t Statement::columnCount(int index) const {
-  return static_cast<std::uint64_t>(columnInt64(index));
 }
 
 std::string Statement::columnText(int index) const {

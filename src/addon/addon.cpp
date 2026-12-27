@@ -42,14 +42,31 @@ Addon::Addon(fcitx::AddonManager *manager)
   manager->addon("dbus")->call<fcitx::IDBusModule::bus>()->addObjectVTable(
       dbus::kPath, dbus::kInterface, dbusService_);
 
+  registerActions();
+  watchEvents();
+  identifyFocused();
+  startFlushTimer();
+}
+
+Addon::~Addon() { flush(); }
+
+void Addon::reloadConfig() {
+  settings_.reload();
+  identifyFocused();
+}
+
+void Addon::setConfig(const fcitx::RawConfig &config) {
+  settings_.set(config);
+  identifyFocused();
+}
+
+void Addon::registerActions() {
   action_.setIcon("view-statistics");
   action_.setShortText(_("Input Counter"));
   action_.setLongText(_("Counts how many characters you type by hour."));
-  action_.connect<fcitx::SimpleAction::Activated>(
-      [this](fcitx::InputContext *) {
-        flush();
-        fcitx::startProcess({INPUT_COUNTER_VIEWER_PATH});
-      });
+  action_.connect<fcitx::SimpleAction::Activated>([](fcitx::InputContext *) {
+    fcitx::startProcess({INPUT_COUNTER_VIEWER_PATH});
+  });
 
   auto &uiManager = instance_->userInterfaceManager();
   action_.registerAction("inputcounter", &uiManager);
@@ -74,7 +91,9 @@ Addon::Addon(fcitx::AddonManager *manager)
         addStatusActions(inputContext);
         return true;
       });
+}
 
+void Addon::watchEvents() {
   using fcitx::EventType;
   using fcitx::EventWatcherPhase;
   watchers_ = {
@@ -113,8 +132,9 @@ Addon::Addon(fcitx::AddonManager *manager)
             }
           }),
   };
+}
 
-  identifyFocused();
+void Addon::startFlushTimer() {
   flushTimer_ = instance_->eventLoop().addTimeEvent(
       CLOCK_MONOTONIC, fcitx::now(CLOCK_MONOTONIC) + kFlushIntervalUsec,
       kFlushIntervalUsec, [this](fcitx::EventSourceTime *timer, std::uint64_t) {
@@ -123,18 +143,6 @@ Addon::Addon(fcitx::AddonManager *manager)
         timer->setOneShot();
         return true;
       });
-}
-
-Addon::~Addon() { flush(); }
-
-void Addon::reloadConfig() {
-  settings_.reload();
-  identifyFocused();
-}
-
-void Addon::setConfig(const fcitx::RawConfig &config) {
-  settings_.set(config);
-  identifyFocused();
 }
 
 template <typename CommitEvent>

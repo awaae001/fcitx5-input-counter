@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "core/text_counter.h"
+#include "addon/core/ic_text.h"
 
 #include <cstdint>
 #include <stdexcept>

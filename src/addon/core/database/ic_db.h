@@ -4,11 +4,11 @@
 #define FCITX5_INPUT_COUNTER_IC_DB_H
 
 #include <cstdint>
+#include <memory>
 #include <string>
 
-#include <sqlite3.h>
-
-#include <fcitx-utils/misc.h>
+struct sqlite3;
+struct sqlite3_stmt;
 
 namespace inputcounter {
 
@@ -22,7 +22,11 @@ public:
 private:
   friend class Statement;
 
-  fcitx::UniqueCPtr<sqlite3, sqlite3_close> db_;
+  struct Close {
+    void operator()(sqlite3 *db) const;
+  };
+
+  std::unique_ptr<sqlite3, Close> db_;
 };
 
 /// A prepared statement; it must not outlive its Database.
@@ -35,13 +39,16 @@ public:
   bool step();
 
   std::int64_t columnInt64(int index) const;
-  std::uint64_t columnCount(int index) const;
   std::string columnText(int index) const;
   bool columnIsNull(int index) const;
 
 private:
+  struct Finalize {
+    void operator()(sqlite3_stmt *stmt) const;
+  };
+
   sqlite3 *db_;
-  fcitx::UniqueCPtr<sqlite3_stmt, sqlite3_finalize> stmt_;
+  std::unique_ptr<sqlite3_stmt, Finalize> stmt_;
 };
 
 }

@@ -23,14 +23,14 @@ configure_file(database/ic_sql.h.in ic_sql.h @ONLY)
 add_library(inputcounter-core STATIC
     database/ic_db.cpp
     database/ic_migrations.cpp
-    database_manager.cpp
-    steam_games.cpp
-    text_counter.cpp
+    ic_dbmanager.cpp
+    ic_steam.cpp
+    ic_text.cpp
 )
 set_target_properties(inputcounter-core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(inputcounter-core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(inputcounter-core PUBLIC
     inputcounter-common
     ICU::uc
-    ${_sqlite}
 )
+target_link_libraries(inputcounter-core PRIVATE ${_sqlite})

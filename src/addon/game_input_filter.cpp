@@ -11,8 +11,8 @@
 
 #include <notifications_public.h>
 
-#include "core/database_manager.h"
-#include "core/steam_games.h"
+#include "addon/core/ic_dbmanager.h"
+#include "addon/core/ic_steam.h"
 
 namespace inputcounter {
 

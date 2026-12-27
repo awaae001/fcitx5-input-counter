@@ -14,8 +14,6 @@ inline QString formatCount(std::uint64_t value) {
   return QLocale().toString(static_cast<qulonglong>(value));
 }
 
-inline QString format(std::uint64_t value) { return formatCount(value); }
-
 }
 
 #endif
