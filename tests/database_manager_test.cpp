@@ -2,10 +2,12 @@
 
 #include "core/database_manager.h"
 
+#include "core/database/ic_db.h"
 #include "test_support.h"
 
 namespace {
 
+using inputcounter::Database;
 using inputcounter::DatabaseManager;
 using inputcounter::hourStartOf;
 using inputcounter::test::require;
@@ -64,6 +66,22 @@ void counts_key_presses_apart_from_chars() {
   require(counts.chars == 2, "key presses were counted as chars");
 }
 
+void upgrades_released_database() {
+  TemporaryDirectory directory;
+  Database(directory.databasePath())
+      .exec("CREATE TABLE stats(hour INTEGER PRIMARY KEY, "
+            "chars INTEGER NOT NULL CHECK(chars >= 0));"
+            "PRAGMA user_version = 1;"
+            "INSERT INTO stats VALUES(3600, 5);");
+
+  DatabaseManager manager(directory.databasePath());
+  manager.recordKeyPress(3600);
+
+  const auto counts = manager.countsBetween(3600, 7200);
+  require(counts.chars == 5, "upgrading lost recorded chars");
+  require(counts.keys == 1, "upgraded database did not count key presses");
+}
+
 void rounds_pre_epoch_timestamps_down() {
   require(hourStartOf(-1) == -3600,
           "pre-epoch timestamp was rounded toward zero");
@@ -99,6 +117,7 @@ int main() {
   flushes_each_count_once();
   ignores_zero_counts();
   counts_key_presses_apart_from_chars();
+  upgrades_released_database();
   rounds_pre_epoch_timestamps_down();
   remembers_games();
 }

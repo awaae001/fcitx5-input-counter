@@ -4,11 +4,25 @@ else()
     set(_sqlite SQLite::SQLite3)
 endif()
 
-set(_schema "${PROJECT_SOURCE_DIR}/data/schema.sql")
-file(READ "${_schema}" INPUT_COUNTER_SCHEMA_SQL)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_schema}")
-configure_file(embedded_sql.h.in embedded_sql.h @ONLY)
+file(GLOB _migrations CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/data/migrations/*.sql")
+list(SORT _migrations)
+set(INPUT_COUNTER_MIGRATIONS "")
+set(_expected 0)
+foreach(_migration IN LISTS _migrations)
+    math(EXPR _expected "${_expected} + 1")
+    get_filename_component(_name "${_migration}" NAME)
+    if(NOT _name MATCHES "^([0-9][0-9][0-9][0-9])_[a-z0-9_]+\\.sql$"
+       OR NOT CMAKE_MATCH_1 EQUAL _expected)
+        message(FATAL_ERROR "Migration ${_name} should be number ${_expected}, named NNNN_description.sql")
+    endif()
+    file(READ "${_migration}" _sql)
+    string(APPEND INPUT_COUNTER_MIGRATIONS "\n    // ${_name}\n    R\"fcitx5sql(${_sql})fcitx5sql\",")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_migration}")
+endforeach()
+configure_file(database/ic_sql.h.in ic_sql.h @ONLY)
 add_library(inputcounter-core STATIC
+    database/ic_db.cpp
+    database/ic_migrations.cpp
     database_manager.cpp
     steam_games.cpp
     text_counter.cpp

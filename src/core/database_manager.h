@@ -7,12 +7,9 @@
 #include <map>
 #include <string>
 
-#include <sqlite3.h>
-
-#include <fcitx-utils/misc.h>
-
 #include "common/game_types.h"
 #include "common/statistics_types.h"
+#include "core/database/ic_db.h"
 
 namespace inputcounter {
 
@@ -37,7 +34,7 @@ public:
   void flush();
 
 private:
-  fcitx::UniqueCPtr<sqlite3, sqlite3_close> db_;
+  Database db_;
   std::map<std::int64_t, InputCounts> pending_;
   GameRecords games_;
 };
