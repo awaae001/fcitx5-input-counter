@@ -21,11 +21,6 @@ namespace inputcounter {
 SidePanel::SidePanel(QWidget *parent) : QWidget(parent) {
   auto *overview = createOverview();
 
-  unavailableLabel_ = new QLabel(this);
-  unavailableLabel_->setForegroundRole(QPalette::PlaceholderText);
-  unavailableLabel_->setTextFormat(Qt::PlainText);
-  unavailableLabel_->setWordWrap(true);
-
   refreshButton_ = new QPushButton(
       style()->standardIcon(QStyle::SP_BrowserReload), _("Refresh"), this);
   refreshButton_->setToolTip(QKeySequence(QKeySequence::Refresh).toString());
@@ -51,7 +46,6 @@ SidePanel::SidePanel(QWidget *parent) : QWidget(parent) {
   auto *layout = new QVBoxLayout(this);
   layout->setSpacing(10);
   layout->addWidget(overview);
-  layout->addWidget(unavailableLabel_);
   layout->addStretch(1);
   layout->addWidget(refreshButton_);
   layout->addLayout(bottomRow);
@@ -67,7 +61,6 @@ SidePanel::SidePanel(QWidget *parent) : QWidget(parent) {
           &SidePanel::resetRequested);
 
   clear();
-  showUnavailable({});
   setState(false, false);
 }
 
@@ -76,14 +69,6 @@ void SidePanel::showSummary(const StatisticsSummary &summary) {
   today_->setText(formatCount(summary.today));
   last24Hours_->setText(formatCount(summary.last24Hours));
   last7Days_->setText(formatCount(summary.last7Days));
-  unavailableLabel_->hide();
-}
-
-void SidePanel::showUnavailable(const QString &error) {
-  unavailableLabel_->setText(
-      error.isEmpty() ? QString(_("Data unavailable"))
-                      : QString(_("Failed to read statistics: %1")).arg(error));
-  unavailableLabel_->show();
 }
 
 void SidePanel::setState(bool busy, bool available) {

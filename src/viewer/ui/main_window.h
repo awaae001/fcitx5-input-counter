@@ -27,6 +27,7 @@ private:
   void refresh();
   void confirmReset();
   void showConnected(bool connected);
+  void showError(const QString &error);
 
   Session *session_;
   SidePanel *sidePanel_;

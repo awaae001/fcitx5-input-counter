@@ -2,6 +2,8 @@
 
 #include "core/database_manager.h"
 
+#include <vector>
+
 #include "test_support.h"
 
 namespace {
@@ -20,12 +22,9 @@ void aggregates_counts_by_hour() {
   manager.recordChars(3610, 4);
   manager.flush();
 
-  const auto rows = manager.hourlyBetween(0, 2 * 60 * 60);
-  require(rows.size() == 2, "counts were not split into hourly buckets");
-  require(rows[0].hour == 0 && rows[0].chars == 2,
-          "first hourly bucket was incorrect");
-  require(rows[1].hour == 3600 && rows[1].chars == 7,
-          "second hourly bucket was not aggregated");
+  const auto counts = manager.bucketCounts({{0, 3600}, {3600, 7200}});
+  require(counts == std::vector<std::uint64_t>{2, 7},
+          "counts were not aggregated by hour");
 }
 
 void flushes_each_count_once() {
@@ -47,7 +46,7 @@ void ignores_zero_counts() {
   manager.recordChars(3600, 0);
   manager.flush();
 
-  require(manager.hourlyBetween(0, 2 * 60 * 60).empty(),
+  require(!manager.summary(0, 0, 0).hasData,
           "zero count created an hourly bucket");
 }
 

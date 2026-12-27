@@ -2,9 +2,9 @@
 
 #include "addon/addon.h"
 
+#include <cstdint>
 #include <ctime>
 #include <exception>
-#include <utility>
 
 #include <fcitx-utils/dbus/bus.h>
 #include <fcitx-utils/event.h>
@@ -21,11 +21,7 @@
 
 #include <dbus_public.h>
 
-#include "addon/dbus_service.h"
-#include "addon/game_input_filter.h"
 #include "common/dbus_protocol.h"
-#include "core/database_manager.h"
-#include "core/statistics_backend.h"
 
 namespace inputcounter {
 
@@ -37,15 +33,11 @@ constexpr std::uint64_t kFlushIntervalUsec = 60 * 1000 * 1000;
 
 Addon::Addon(fcitx::AddonManager *manager)
     : instance_(manager->instance()),
-      database_(std::make_unique<DatabaseManager>()),
-      statistics_(std::make_unique<StatisticsBackend>(*database_)),
-      dbusService_(std::make_unique<DBusService>(*statistics_, *database_)) {
+      gameFilter_(instance_->inputContextManager(), database_,
+                  *manager->addon("notifications", true)) {
   settings_.reload();
-  gameFilter_ = std::make_unique<GameInputFilter>(
-      instance_->inputContextManager(), *database_,
-      *manager->addon("notifications", true));
   manager->addon("dbus")->call<fcitx::IDBusModule::bus>()->addObjectVTable(
-      dbus::kPath, dbus::kInterface, *dbusService_);
+      dbus::kPath, dbus::kInterface, dbusService_);
 
   action_.setIcon("view-statistics");
   action_.setShortText(_("Input Counter"));
@@ -80,45 +72,48 @@ Addon::Addon(fcitx::AddonManager *manager)
         return true;
       });
 
+  using fcitx::EventType;
+  using fcitx::EventWatcherPhase;
   watchers_ = {
       instance_->watchEvent(
-          fcitx::EventType::InputContextCreated,
-          fcitx::EventWatcherPhase::Default,
+          EventType::InputContextCreated, EventWatcherPhase::Default,
           [this](fcitx::Event &event) {
             addStatusActions(
                 static_cast<fcitx::InputContextEvent &>(event).inputContext());
           }),
-      instance_->watchEvent(fcitx::EventType::InputContextFocusIn,
-                            fcitx::EventWatcherPhase::Default,
-                            [this](fcitx::Event &event) {
-                              if (*settings_.steamGameExclusion) {
-                                gameFilter_->identify(
-                                    *static_cast<fcitx::InputContextEvent &>(
-                                         event)
-                                         .inputContext());
-                              }
-                            }),
+      instance_->watchEvent(
+          EventType::InputContextFocusIn, EventWatcherPhase::Default,
+          [this](fcitx::Event &event) {
+            if (*settings_.steamGameExclusion) {
+              auto &focus = static_cast<fcitx::InputContextEvent &>(event);
+              gameFilter_.identify(*focus.inputContext());
+            }
+          }),
       watchCommits<fcitx::CommitStringEvent>(
-          fcitx::EventType::InputContextCommitString),
+          EventType::InputContextCommitString),
       watchCommits<fcitx::CommitStringWithCursorEvent>(
-          fcitx::EventType::InputContextCommitStringWithCursor),
-      instance_->watchEvent(fcitx::EventType::InputContextKeyEvent,
-                            fcitx::EventWatcherPhase::PostInputMethod,
-                            [this](fcitx::Event &event) {
-                              const auto &keyEvent =
-                                  static_cast<fcitx::KeyEvent &>(event);
-                              if (keyEvent.isRelease() || keyEvent.filtered()) {
-                                return;
-                              }
-                              if (const auto text =
-                                      TextCounter::textForKey(keyEvent.key())) {
-                                count(keyEvent.inputContext(), *text);
-                              }
-                            }),
+          EventType::InputContextCommitStringWithCursor),
+      instance_->watchEvent(
+          EventType::InputContextKeyEvent, EventWatcherPhase::PostInputMethod,
+          [this](fcitx::Event &event) {
+            const auto &key = static_cast<fcitx::KeyEvent &>(event);
+            if (!key.isRelease() && !key.filtered() &&
+                TextCounter::isPrintableKey(key.key()) &&
+                shouldCount(*key.inputContext())) {
+              database_.recordChars(std::time(nullptr), 1);
+            }
+          }),
   };
 
   identifyFocused();
-  flushTimer_ = repeat(kFlushIntervalUsec, kFlushIntervalUsec, &Addon::flush);
+  flushTimer_ = instance_->eventLoop().addTimeEvent(
+      CLOCK_MONOTONIC, fcitx::now(CLOCK_MONOTONIC) + kFlushIntervalUsec,
+      kFlushIntervalUsec, [this](fcitx::EventSourceTime *timer, std::uint64_t) {
+        flush();
+        timer->setNextInterval(kFlushIntervalUsec);
+        timer->setOneShot();
+        return true;
+      });
 }
 
 Addon::~Addon() { flush(); }
@@ -133,34 +128,21 @@ void Addon::setConfig(const fcitx::RawConfig &config) {
   identifyFocused();
 }
 
-Addon::Timer Addon::repeat(std::uint64_t intervalUsec,
-                           std::uint64_t accuracyUsec, void (Addon::*task)()) {
-  return instance_->eventLoop().addTimeEvent(
-      CLOCK_MONOTONIC, fcitx::now(CLOCK_MONOTONIC) + intervalUsec, accuracyUsec,
-      [this, intervalUsec, task](fcitx::EventSourceTime *timer, std::uint64_t) {
-        (this->*task)();
-        // sd-event time sources are one-shot; re-arm after each fire.
-        timer->setNextInterval(intervalUsec);
-        timer->setOneShot();
-        return true;
-      });
-}
-
 template <typename CommitEvent>
 Addon::EventWatcher Addon::watchCommits(fcitx::EventType type) {
   return instance_->watchEvent(
       type, fcitx::EventWatcherPhase::Default, [this](fcitx::Event &event) {
         const auto &commit = static_cast<CommitEvent &>(event);
-        count(commit.inputContext(), commit.text());
+        if (!commit.text().empty() && shouldCount(*commit.inputContext())) {
+          database_.recordChars(std::time(nullptr),
+                                textCounter_.count(commit.text()));
+        }
       });
 }
 
-void Addon::count(fcitx::InputContext *inputContext, std::string_view text) {
-  if (paused_ || text.empty() ||
-      (*settings_.steamGameExclusion && gameFilter_->excludes(*inputContext))) {
-    return;
-  }
-  database_->recordChars(std::time(nullptr), textCounter_.count(text));
+bool Addon::shouldCount(fcitx::InputContext &inputContext) {
+  return !paused_ && (!*settings_.steamGameExclusion ||
+                      !gameFilter_.excludes(inputContext));
 }
 
 void Addon::identifyFocused() {
@@ -170,7 +152,7 @@ void Addon::identifyFocused() {
   instance_->inputContextManager().foreach (
       [this](fcitx::InputContext *inputContext) {
         if (inputContext->hasFocus()) {
-          gameFilter_->identify(*inputContext);
+          gameFilter_.identify(*inputContext);
         }
         return true;
       });
@@ -178,7 +160,7 @@ void Addon::identifyFocused() {
 
 void Addon::flush() {
   try {
-    database_->flush();
+    database_.flush();
   } catch (const std::exception &error) {
     FCITX_WARN() << "inputcounter failed to persist statistics: "
                  << error.what();

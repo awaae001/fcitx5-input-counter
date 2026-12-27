@@ -21,7 +21,6 @@ public:
   explicit SidePanel(QWidget *parent = nullptr);
 
   void showSummary(const StatisticsSummary &summary);
-  void showUnavailable(const QString &error);
   void setState(bool busy, bool available);
   void clear();
 
@@ -38,7 +37,6 @@ private:
   QLabel *today_;
   QLabel *last24Hours_;
   QLabel *last7Days_;
-  QLabel *unavailableLabel_;
   QPushButton *refreshButton_;
   QPushButton *clearButton_;
 };

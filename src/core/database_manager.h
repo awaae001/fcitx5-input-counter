@@ -31,14 +31,13 @@ public:
                             std::int64_t last24HoursStart,
                             std::int64_t last7DaysStart);
 
-  std::vector<HourlyCount> hourlyBetween(std::int64_t start, std::int64_t end);
+  std::vector<std::uint64_t> bucketCounts(const std::vector<TimeRange> &ranges);
 
   void reset();
 
   const GameRecords &games() const { return games_; }
 
   void setGame(const std::string &id, const GameRecord &game);
-
   void removeGame(const std::string &id);
 
 private:

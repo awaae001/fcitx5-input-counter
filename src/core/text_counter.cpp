@@ -5,7 +5,6 @@
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
-#include <string>
 
 #include <fcitx-utils/keysym.h>
 
@@ -46,25 +45,13 @@ TextCounter::TextCounter() {
   }
 }
 
-std::optional<std::string> TextCounter::textForKey(const fcitx::Key &key) {
+bool TextCounter::isPrintableKey(const fcitx::Key &key) {
   constexpr fcitx::KeyStates shortcutStates{
       fcitx::KeyState::Ctrl,   fcitx::KeyState::Alt,   fcitx::KeyState::Super,
       fcitx::KeyState::Super2, fcitx::KeyState::Hyper, fcitx::KeyState::Hyper2,
       fcitx::KeyState::Meta};
-  if (key.isModifier() || key.states().testAny(shortcutStates)) {
-    return std::nullopt;
-  }
-
-  const auto codePoint = fcitx::Key::keySymToUnicode(key.sym());
-  if (isUnicodeControl(codePoint)) {
-    return std::nullopt;
-  }
-
-  auto text = fcitx::Key::keySymToUTF8(key.sym());
-  if (text.empty()) {
-    return std::nullopt;
-  }
-  return text;
+  return !key.isModifier() && !key.states().testAny(shortcutStates) &&
+         !isUnicodeControl(fcitx::Key::keySymToUnicode(key.sym()));
 }
 
 std::size_t TextCounter::count(std::string_view text) {

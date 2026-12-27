@@ -13,12 +13,11 @@
 namespace inputcounter {
 
 class DatabaseManager;
-class StatisticsBackend;
 
 class DBusService final : public fcitx::dbus::ObjectVTable<DBusService> {
 public:
-  DBusService(StatisticsBackend &backend, DatabaseManager &database) noexcept
-      : backend_(backend), database_(database) {}
+  explicit DBusService(DatabaseManager &database) noexcept
+      : database_(database) {}
 
 private:
   using Bucket = fcitx::dbus::DBusStruct<std::int64_t, std::int64_t>;
@@ -43,7 +42,6 @@ private:
   FCITX_OBJECT_VTABLE_METHOD(setGame, "SetGame", "sb", "");
   FCITX_OBJECT_VTABLE_METHOD(removeGame, "RemoveGame", "s", "");
 
-  StatisticsBackend &backend_;
   DatabaseManager &database_;
 };
 

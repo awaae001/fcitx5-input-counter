@@ -137,6 +137,7 @@ void DatabaseManager::persistChars(std::int64_t hourStart,
 StatisticsSummary DatabaseManager::summary(std::int64_t todayStart,
                                            std::int64_t last24HoursStart,
                                            std::int64_t last7DaysStart) {
+  flush();
   Statement stmt(db_.get(),
                  "SELECT COALESCE(SUM(chars), 0), "
                  "COALESCE(SUM(chars) FILTER (WHERE hour >= ?1), 0), "
@@ -158,17 +159,33 @@ StatisticsSummary DatabaseManager::summary(std::int64_t todayStart,
   };
 }
 
-std::vector<HourlyCount> DatabaseManager::hourlyBetween(std::int64_t start,
-                                                        std::int64_t end) {
+std::vector<std::uint64_t>
+DatabaseManager::bucketCounts(const std::vector<TimeRange> &ranges) {
+  if (ranges.size() > kMaximumStatisticsBuckets) {
+    throw std::invalid_argument("too many statistics buckets");
+  }
+  if (ranges.empty()) {
+    return {};
+  }
+
+  flush();
   Statement stmt(db_.get(), "SELECT hour, chars FROM stats "
                             "WHERE hour >= ?1 AND hour < ?2 ORDER BY hour");
-  stmt.bindInt64(1, start);
-  stmt.bindInt64(2, end);
-  std::vector<HourlyCount> rows;
-  while (stmt.step()) {
-    rows.push_back({stmt.columnInt64(0), stmt.columnCount(1)});
+  stmt.bindInt64(1, ranges.front().start);
+  stmt.bindInt64(2, ranges.back().end);
+
+  std::vector<std::uint64_t> counts(ranges.size());
+  auto hasRow = stmt.step();
+  for (std::size_t i = 0; i < ranges.size(); ++i) {
+    const auto [start, end] = ranges[i];
+    while (hasRow && stmt.columnInt64(0) < end) {
+      if (stmt.columnInt64(0) >= start) {
+        counts[i] += stmt.columnCount(1);
+      }
+      hasRow = stmt.step();
+    }
   }
-  return rows;
+  return counts;
 }
 
 void DatabaseManager::reset() {

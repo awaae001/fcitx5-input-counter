@@ -4,8 +4,6 @@
 #define FCITX5_INPUT_COUNTER_TEXT_COUNTER_H
 
 #include <cstddef>
-#include <optional>
-#include <string>
 #include <string_view>
 
 #include <fcitx-utils/key.h>
@@ -22,7 +20,7 @@ public:
   TextCounter(const TextCounter &) = delete;
   TextCounter &operator=(const TextCounter &) = delete;
 
-  static std::optional<std::string> textForKey(const fcitx::Key &key);
+  static bool isPrintableKey(const fcitx::Key &key);
 
   std::size_t count(std::string_view text);
 

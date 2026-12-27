@@ -15,11 +15,6 @@ constexpr std::int64_t hourStartOf(std::int64_t unixSeconds) {
   return unixSeconds - remainder - (remainder < 0 ? 3600 : 0);
 }
 
-struct HourlyCount final {
-  std::int64_t hour;
-  std::uint64_t chars;
-};
-
 struct TimeRange final {
   std::int64_t start;
   std::int64_t end;

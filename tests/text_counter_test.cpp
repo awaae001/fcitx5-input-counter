@@ -21,30 +21,33 @@ void rejects_control_keys() {
   };
 
   for (const auto keySym : controls) {
-    require(!TextCounter::textForKey(fcitx::Key(keySym)).has_value(),
+    require(!TextCounter::isPrintableKey(fcitx::Key(keySym)),
             "control key was accepted as text");
   }
 }
 
 void accepts_printable_unicode() {
   const auto keySym = fcitx::Key::keySymFromUnicode(0x4e2d);
-  const auto text = TextCounter::textForKey(fcitx::Key(keySym));
-
-  require(text.has_value() && *text == "中",
+  require(TextCounter::isPrintableKey(fcitx::Key(keySym)),
           "printable Unicode key was not accepted");
+  require(TextCounter::isPrintableKey(fcitx::Key(FcitxKey_space)),
+          "space was not counted");
+  require(TextCounter::isPrintableKey(
+              fcitx::Key(FcitxKey_A, fcitx::KeyState::Shift)),
+          "shifted letter was not counted");
 }
 
 void rejects_shortcut_chords() {
-  const auto text =
-      TextCounter::textForKey(fcitx::Key(FcitxKey_a, fcitx::KeyState::Ctrl));
-
-  require(!text.has_value(), "shortcut chord was accepted as text");
+  require(!TextCounter::isPrintableKey(
+              fcitx::Key(FcitxKey_a, fcitx::KeyState::Ctrl)),
+          "shortcut chord was accepted as text");
 }
 
 void rejects_modifier_keys() {
-  const auto text = TextCounter::textForKey(fcitx::Key(FcitxKey_Shift_L));
-
-  require(!text.has_value(), "modifier key was accepted as text");
+  require(!TextCounter::isPrintableKey(fcitx::Key(FcitxKey_Shift_L)),
+          "modifier key was accepted as text");
+  require(!TextCounter::isPrintableKey(fcitx::Key(FcitxKey_F1)),
+          "function key was accepted as text");
 }
 
 void counts_family_emoji_once() {

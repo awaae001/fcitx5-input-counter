@@ -8,7 +8,6 @@
 
 #include "common/dbus_protocol.h"
 #include "core/database_manager.h"
-#include "core/statistics_backend.h"
 
 namespace inputcounter {
 
@@ -28,7 +27,7 @@ DBusService::Summary DBusService::getSummary(std::int64_t todayStart,
                                              std::int64_t last7DaysStart) {
   return translateErrors([this, todayStart, last24HoursStart, last7DaysStart] {
     const auto result =
-        backend_.summary(todayStart, last24HoursStart, last7DaysStart);
+        database_.summary(todayStart, last24HoursStart, last7DaysStart);
     return Summary{result.total,     result.today,   result.last24Hours,
                    result.last7Days, result.hasData, result.firstHour};
   });
@@ -43,12 +42,12 @@ DBusService::getBucketCounts(const std::vector<Bucket> &buckets) {
       const auto &[start, end] = bucket.data();
       ranges.push_back({start, end});
     }
-    return backend_.bucketCounts(ranges);
+    return database_.bucketCounts(ranges);
   });
 }
 
 void DBusService::reset() {
-  translateErrors([this] { backend_.reset(); });
+  translateErrors([this] { database_.reset(); });
 }
 
 std::vector<DBusService::Game> DBusService::getGames() {

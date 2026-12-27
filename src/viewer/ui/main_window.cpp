@@ -78,10 +78,11 @@ void MainWindow::connectSession() {
             sidePanel_->showSummary(snapshot.summary);
             charts_->showBars(page, snapshot.bars);
             showConnected(true);
+            showError({});
           });
   connect(session_, &Session::unavailable, this, [this](const QString &error) {
-    sidePanel_->showUnavailable(error);
     showConnected(false);
+    showError(error);
   });
   connect(session_, &Session::cleared, this, [this] {
     sidePanel_->clear();
@@ -118,6 +119,15 @@ void MainWindow::showConnected(bool connected) {
   connectionLabel_->setText(
       QStringLiteral("<span style=\"color:%1\">●</span> %2")
           .arg(color, text.toHtmlEscaped()));
+}
+
+void MainWindow::showError(const QString &error) {
+  const auto message =
+      error.isEmpty() ? QString()
+                      : QString(_("Failed to read statistics: %1")).arg(error);
+  statusBar()->showMessage(message);
+  // The status bar cuts off long messages, so keep the full text reachable.
+  statusBar()->setToolTip(message.toHtmlEscaped());
 }
 
 }

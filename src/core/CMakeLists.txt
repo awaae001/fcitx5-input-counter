@@ -10,7 +10,6 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_schema}")
 configure_file(embedded_sql.h.in embedded_sql.h @ONLY)
 add_library(inputcounter-core STATIC
     database_manager.cpp
-    statistics_backend.cpp
     steam_games.cpp
     text_counter.cpp
 )
