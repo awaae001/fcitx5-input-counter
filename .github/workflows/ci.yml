@@ -10,16 +10,8 @@ permissions:
 
 jobs:
   test:
-    name: Test (${{ matrix.arch }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x86_64
-            runner: ubuntu-26.04
-          - arch: aarch64
-            runner: ubuntu-26.04-arm
-    runs-on: ${{ matrix.runner }}
+    name: Test (x86_64)
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6
 
@@ -32,12 +24,7 @@ jobs:
             qt6-base-dev libsqlite3-dev libicu-dev gettext
 
       - name: Configure (Debug)
-        run: |
-          if [ "${{ matrix.arch }}" = x86_64 ]; then
-            cmake --preset debug -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic"
-          else
-            cmake --preset debug
-          fi
+        run: cmake --preset debug -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic"
 
       - name: Build (Debug)
         run: cmake --build --preset debug -j "$(nproc)"
@@ -150,4 +137,49 @@ jobs:
         with:
           name: fcitx5-input-counter-arch-${{ matrix.arch }}
           path: dist/*.pkg.tar.*
+          if-no-files-found: error
+
+  package-rpm:
+    name: Package RPM (${{ matrix.arch }})
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-26.04
+          - arch: aarch64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: fedora:latest
+    steps:
+      - name: Install dependencies
+        run: |
+          dnf -y --setopt=install_weak_deps=False install \
+            git cmake ninja-build gcc-c++ rpm-build \
+            fcitx5-devel qt6-qtbase-devel libicu-devel sqlite-devel gettext
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Compute package version
+        id: version
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          version=$(git describe --long --tags --abbrev=7 |
+            sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Package RPM
+        run: |
+          bash packaging/rpm/build-rpm.sh \
+            "${{ steps.version.outputs.version }}" \
+            "$PWD/dist"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v6
+        with:
+          name: fcitx5-input-counter-rpm-${{ matrix.arch }}
+          path: dist/*.rpm
           if-no-files-found: error
