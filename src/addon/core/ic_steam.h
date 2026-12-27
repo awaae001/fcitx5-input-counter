@@ -9,13 +9,11 @@
 #include <string_view>
 
 namespace inputcounter {
-
 std::set<std::string>
 steamIdsForProgram(std::string_view program,
                    const std::filesystem::path &proc = "/proc");
 
 std::string steamGameName(const std::string &id);
-
 }
 
 #endif

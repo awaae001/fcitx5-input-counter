@@ -51,7 +51,6 @@ private:
 
   bool shouldCount(fcitx::InputContext &inputContext);
   void record(fcitx::InputContext &inputContext, std::string_view text);
-  void identifyFocused();
   void flush();
   void addStatusActions(fcitx::InputContext *inputContext);
 
@@ -65,7 +64,7 @@ private:
   fcitx::SimpleAction pauseAction_;
   bool paused_ = false;
   std::unique_ptr<fcitx::EventSourceTime> flushTimer_;
-  std::array<EventWatcher, 6> watchers_;
+  std::array<EventWatcher, 5> watchers_;
   DBusService dbusService_{database_};
 };
 

@@ -2,10 +2,10 @@
 
 #include "addon/core/ic_dbmanager.h"
 
+#include <memory>
 #include <utility>
 
 #include <fcitx-utils/fs.h>
-#include <fcitx-utils/misc.h>
 #include <fcitx-utils/standardpaths.h>
 
 #include "addon/core/database/ic_migrations.h"
@@ -25,6 +25,10 @@ std::string defaultDatabasePath() {
 std::uint64_t countAt(const Statement &stmt, int index) {
   return static_cast<std::uint64_t>(stmt.columnInt64(index));
 }
+
+struct ResetStatement final {
+  void operator()(Statement *stmt) const noexcept { stmt->reset(); }
+};
 
 }
 
@@ -88,7 +92,7 @@ StatisticsSummary DatabaseManager::summary(std::int64_t todayStart,
 InputCounts DatabaseManager::countsBetween(std::int64_t start,
                                            std::int64_t end) {
   flush();
-  const fcitx::ScopeExit release([this] { bucket_.reset(); });
+  const std::unique_ptr<Statement, ResetStatement> release(&bucket_);
   bucket_.bindInt64(1, start);
   bucket_.bindInt64(2, end);
   bucket_.step();

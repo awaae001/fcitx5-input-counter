@@ -7,9 +7,7 @@
 #include <memory>
 #include <optional>
 #include <system_error>
-
-#include <sys/stat.h>
-#include <unistd.h>
+#include <utility>
 
 #include <fcitx-utils/charutils.h>
 #include <fcitx-utils/environ.h>
@@ -151,14 +149,15 @@ std::set<std::string> steamIdsForProgram(std::string_view program,
     if (!isValidId(process.filename().native())) {
       continue;
     }
-    struct stat status{};
-    if (::stat(process.c_str(), &status) != 0 || status.st_uid != ::getuid() ||
-        !runsProgram(process, program, reader)) {
+    // Few processes come from Steam, so this spares matching all the others.
+    const auto id = steamIdFromEnvironment(reader.read(process / "environ"));
+    if (!id) {
       continue;
     }
-    if (const auto id =
-            steamIdFromEnvironment(reader.read(process / "environ"))) {
-      result.emplace(*id);
+    // The view borrows the reader's buffer, which runsProgram() overwrites.
+    std::string owned(*id);
+    if (runsProgram(process, program, reader)) {
+      result.insert(std::move(owned));
     }
   }
   return result;

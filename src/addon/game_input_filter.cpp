@@ -30,11 +30,6 @@ GameInputFilter::~GameInputFilter() {
   }
 }
 
-void GameInputFilter::identify(fcitx::InputContext &inputContext) {
-  inputContext.propertyFor(&states_)->steamIds =
-      steamIdsForProgram(inputContext.program());
-}
-
 bool GameInputFilter::excludes(fcitx::InputContext &inputContext) {
   auto &state = *inputContext.propertyFor(&states_);
   if (inputContext.program().empty()) {
@@ -45,14 +40,17 @@ bool GameInputFilter::excludes(fcitx::InputContext &inputContext) {
     return *state.isGame;
   }
 
+  if (!state.steamIds) {
+    state.steamIds = steamIdsForProgram(inputContext.program());
+  }
   const auto &games = database_.games();
-  for (const auto &id : state.steamIds) {
+  for (const auto &id : *state.steamIds) {
     if (const auto game = games.find(id);
         game != games.end() && game->second.isGame) {
       return true;
     }
   }
-  for (const auto &id : state.steamIds) {
+  for (const auto &id : *state.steamIds) {
     if (!games.contains(id)) {
       askAboutGame(id);
     }

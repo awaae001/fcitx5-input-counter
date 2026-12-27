@@ -1,0 +1,45 @@
+name: Check
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check formatting
+        run: |
+          git ls-files -z '*.h' '*.cpp' |
+            xargs -0 pipx run clang-format==23.1.8 --dry-run -Werror
+
+  test:
+    name: Test (x86_64)
+    needs: format
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build pkg-config \
+            libfcitx5core-dev libfcitx5utils-dev fcitx5-modules-dev \
+            qt6-base-dev libsqlite3-dev libicu-dev gettext
+
+      - name: Configure (Debug)
+        run: cmake --preset debug -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic"
+
+      - name: Build (Debug)
+        run: cmake --build --preset debug -j "$(nproc)"
+
+      - name: Run tests
+        run: ctest --preset debug

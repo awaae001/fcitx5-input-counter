@@ -32,15 +32,14 @@ public:
                   fcitx::AddonInstance &notifications);
   ~GameInputFilter();
 
-  /// Looks up the Steam games behind the context's program. Reads /proc, so
-  /// call it when focus changes rather than for every key.
-  void identify(fcitx::InputContext &inputContext);
-
+  /// Reads /proc on the first call for a context; later calls stay in memory.
   bool excludes(fcitx::InputContext &inputContext);
 
 private:
   struct ContextState final : public fcitx::InputContextProperty {
-    std::set<std::string> steamIds;
+    // Unset until the first counted input. A context never changes program, and
+    // a process keeps the environment it was started with.
+    std::optional<std::set<std::string>> steamIds;
     // No value until we ask; count input while the answer is pending.
     std::optional<bool> isGame;
   };

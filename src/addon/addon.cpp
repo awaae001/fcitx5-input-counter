@@ -44,21 +44,14 @@ Addon::Addon(fcitx::AddonManager *manager)
 
   registerActions();
   watchEvents();
-  identifyFocused();
   startFlushTimer();
 }
 
 Addon::~Addon() { flush(); }
 
-void Addon::reloadConfig() {
-  settings_.reload();
-  identifyFocused();
-}
+void Addon::reloadConfig() { settings_.reload(); }
 
-void Addon::setConfig(const fcitx::RawConfig &config) {
-  settings_.set(config);
-  identifyFocused();
-}
+void Addon::setConfig(const fcitx::RawConfig &config) { settings_.set(config); }
 
 void Addon::registerActions() {
   action_.setIcon("view-statistics");
@@ -102,14 +95,6 @@ void Addon::watchEvents() {
           [this](fcitx::Event &event) {
             addStatusActions(
                 static_cast<fcitx::InputContextEvent &>(event).inputContext());
-          }),
-      instance_->watchEvent(
-          EventType::InputContextFocusIn, EventWatcherPhase::Default,
-          [this](fcitx::Event &event) {
-            if (*settings_.steamGameExclusion) {
-              auto &focus = static_cast<fcitx::InputContextEvent &>(event);
-              gameFilter_.identify(*focus.inputContext());
-            }
           }),
       watchCommits<fcitx::CommitStringEvent>(
           EventType::InputContextCommitString),
@@ -165,19 +150,6 @@ void Addon::record(fcitx::InputContext &inputContext, std::string_view text) {
   if (count > 0 && shouldCount(inputContext)) {
     database_.recordChars(std::time(nullptr), count);
   }
-}
-
-void Addon::identifyFocused() {
-  if (!*settings_.steamGameExclusion) {
-    return;
-  }
-  instance_->inputContextManager().foreach (
-      [this](fcitx::InputContext *inputContext) {
-        if (inputContext->hasFocus()) {
-          gameFilter_.identify(*inputContext);
-        }
-        return true;
-      });
 }
 
 void Addon::flush() {

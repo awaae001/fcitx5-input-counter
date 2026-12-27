@@ -2,9 +2,9 @@
 
 #include "viewer/data/session.h"
 
-#include <utility>
-#include <fcitx-utils/i18n.h>
 #include <QDateTime>
+#include <fcitx-utils/i18n.h>
+#include <utility>
 
 namespace inputcounter {
 

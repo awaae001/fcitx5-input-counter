@@ -9,32 +9,12 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Test (x86_64)
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential cmake ninja-build pkg-config \
-            libfcitx5core-dev libfcitx5utils-dev fcitx5-modules-dev \
-            qt6-base-dev libsqlite3-dev libicu-dev gettext
-
-      - name: Configure (Debug)
-        run: cmake --preset debug -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic"
-
-      - name: Build (Debug)
-        run: cmake --build --preset debug -j "$(nproc)"
-
-      - name: Run tests
-        run: ctest --preset debug
+  check:
+    uses: ./.github/workflows/check.yml
 
   package-deb:
     name: Package .deb (${{ matrix.arch }})
-    needs: test
+    needs: check
     strategy:
       fail-fast: false
       matrix:
@@ -91,7 +71,7 @@ jobs:
 
   package-arch:
     name: Package Arch (${{ matrix.arch }})
-    needs: test
+    needs: check
     strategy:
       fail-fast: false
       matrix:
@@ -141,7 +121,7 @@ jobs:
 
   package-rpm:
     name: Package RPM (${{ matrix.arch }})
-    needs: test
+    needs: check
     strategy:
       fail-fast: false
       matrix:
