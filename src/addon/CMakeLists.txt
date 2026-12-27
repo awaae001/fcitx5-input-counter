@@ -3,7 +3,7 @@ add_subdirectory(core)
 add_library(inputcounter MODULE
     addon.cpp
     dbus_service.cpp
-    game_input_filter.cpp
+    ic_filter.cpp
     main.cpp
 )
 set_target_properties(inputcounter PROPERTIES PREFIX "")

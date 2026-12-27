@@ -8,23 +8,13 @@ An Fcitx5 addon that adds an `Input Counter` button to the Fcitx status area, wi
 
 - Counts `InputContextCommitString` and `InputContextCommitStringWithCursor` events emitted by Fcitx input methods.
 - Counts printable keys that Fcitx forwards directly to applications, including ordinary English input.
-- Counts Unicode extended grapheme clusters as defined by UAX #29 within each committed event payload, including whitespace and punctuation. For example `👨‍👩‍👧‍👦` counts as one grapheme.
-- Counts are buffered in memory and flushed to the database every 60 seconds, on shutdown, and whenever the statistics button is clicked.
+- Counts each Latin-script word or run of digits as one: `hello world` counts as 2 and `don't` as 1. Every other non-ASCII character, including full-width punctuation, counts as one per extended grapheme cluster (UAX #29): `你好，` counts as 3 and `👨‍👩‍👧‍👦` as 1. ASCII spaces and punctuation are not counted.
 
-## Game input exclusion
+It can also exclude input while you are playing games, which is enabled by default. Printable raw keys and input method commits from a recognized game input context are not counted, so playing games does not skew your statistics.
 
-Game input exclusion is enabled by default. Printable raw keys and input method commits from a recognized game input context are not counted, so playing games does not skew your statistics.
+On the first input in each input context, the addon looks for running processes with the same program name and reads the Steam AppID and install directory name (used as the game name) from their environment. The first time you type in a Steam app, a notification asks whether it is a game. Once confirmed, the game and every program it starts are excluded (to keep the logic from getting too complicated). Settings can be changed in the Fcitx addon configuration, or by editing `~/.local/share/fcitx5/input-counter/stats.db` with any web-based SQL editor (`$XDG_DATA_HOME` is respected).
 
-- When an input context gains focus, the addon only looks for running processes with the same program name and reads the Steam AppID from their environment. The first time you type in a Steam app, a notification asks whether it is a game. Once confirmed, the game and every program it starts are excluded (to keep the logic from getting too complicated).
-- If the input context has no program name, a notification asks whether it is your game. The answer lasts until that input context is closed.
-
-Settings can be changed in the Fcitx addon configuration, or by editing ` ~/.local/share/fcitx5/input-counter/stats.db ` with any web-based SQL editor (`$XDG_CONFIG_HOME` is respected):
-
-To identify a program, focus its input field and inspect `focus:1` in:
-
-```sh
-busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1 DebugInfo
-```
+If an input context does not report a program name, a notification also asks whether it is a game.
 
 ## Build
 

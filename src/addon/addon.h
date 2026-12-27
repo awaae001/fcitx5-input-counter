@@ -17,7 +17,7 @@
 #include "addon/core/ic_dbmanager.h"
 #include "addon/core/ic_text.h"
 #include "addon/dbus_service.h"
-#include "addon/game_input_filter.h"
+#include "addon/ic_filter.h"
 #include "addon/settings.h"
 
 namespace fcitx {

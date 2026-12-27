@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "addon/game_input_filter.h"
+#include "addon/ic_filter.h"
 
 #include <exception>
 #include <utility>
@@ -12,7 +12,6 @@
 #include <notifications_public.h>
 
 #include "addon/core/ic_dbmanager.h"
-#include "addon/core/ic_steam.h"
 
 namespace inputcounter {
 
@@ -40,29 +39,29 @@ bool GameInputFilter::excludes(fcitx::InputContext &inputContext) {
     return *state.isGame;
   }
 
-  if (!state.steamIds) {
-    state.steamIds = steamIdsForProgram(inputContext.program());
+  if (!state.steamGames) {
+    state.steamGames = steamGamesForProgram(inputContext.program());
   }
   const auto &games = database_.games();
-  for (const auto &id : *state.steamIds) {
+  for (const auto &[id, name] : *state.steamGames) {
     if (const auto game = games.find(id);
         game != games.end() && game->second.isGame) {
       return true;
     }
   }
-  for (const auto &id : *state.steamIds) {
+  for (const auto &[id, name] : *state.steamGames) {
     if (!games.contains(id)) {
-      askAboutGame(id);
+      askAboutGame(id, name);
     }
   }
   return false;
 }
 
-void GameInputFilter::askAboutGame(const std::string &id) {
+void GameInputFilter::askAboutGame(const std::string &id,
+                                   const std::string &name) {
   if (!askedGames_.insert(id).second) {
     return;
   }
-  const auto name = steamGameName(id);
   ask("fcitx5-input-counter", _("Is this a game?"),
       _("Steam started {0} (AppID: {1}). Is it a game?",
         name.empty() ? "Steam App " + id : name, id),
