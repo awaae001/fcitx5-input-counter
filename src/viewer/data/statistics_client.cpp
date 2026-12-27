@@ -90,15 +90,12 @@ void StatisticsClient::getSummary(const SummaryQuery &summary,
 }
 
 void StatisticsClient::getBucketCounts(
-    const std::vector<TimeRange> &ranges,
+    const QList<TimeRange> &ranges,
     std::function<void(BucketResult)> callback) {
-  callAsync(
-      *this, "GetBucketCounts",
-      {QVariant::fromValue(QList<TimeRange>(ranges.begin(), ranges.end()))},
-      std::move(callback), [](const QVariantList &values) {
-        const auto counts = qdbus_cast<QList<qulonglong>>(values[0]);
-        return std::vector<std::uint64_t>(counts.begin(), counts.end());
-      });
+  callAsync(*this, "GetBucketCounts", {QVariant::fromValue(ranges)},
+            std::move(callback), [](const QVariantList &values) {
+              return qdbus_cast<QList<qulonglong>>(values[0]);
+            });
 }
 
 void StatisticsClient::reset(std::function<void(ActionResult)> callback) {

@@ -2,8 +2,6 @@
 
 #include "core/database_manager.h"
 
-#include <vector>
-
 #include "test_support.h"
 
 namespace {
@@ -22,8 +20,8 @@ void aggregates_counts_by_hour() {
   manager.recordChars(3610, 4);
   manager.flush();
 
-  const auto counts = manager.bucketCounts({{0, 3600}, {3600, 7200}});
-  require(counts == std::vector<std::uint64_t>{2, 7},
+  require(manager.charsBetween(0, 3600) == 2 &&
+              manager.charsBetween(3600, 7200) == 7,
           "counts were not aggregated by hour");
 }
 

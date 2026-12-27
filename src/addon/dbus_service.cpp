@@ -3,6 +3,7 @@
 #include "addon/dbus_service.h"
 
 #include <exception>
+#include <stdexcept>
 
 #include <fcitx-utils/dbus/objectvtable.h>
 
@@ -36,13 +37,16 @@ DBusService::Summary DBusService::getSummary(std::int64_t todayStart,
 std::vector<std::uint64_t>
 DBusService::getBucketCounts(const std::vector<Bucket> &buckets) {
   return translateErrors([this, &buckets] {
-    std::vector<TimeRange> ranges;
-    ranges.reserve(buckets.size());
+    if (buckets.size() > kMaximumStatisticsBuckets) {
+      throw std::invalid_argument("too many statistics buckets");
+    }
+    std::vector<std::uint64_t> counts;
+    counts.reserve(buckets.size());
     for (const auto &bucket : buckets) {
       const auto &[start, end] = bucket.data();
-      ranges.push_back({start, end});
+      counts.push_back(database_.charsBetween(start, end));
     }
-    return database_.bucketCounts(ranges);
+    return counts;
   });
 }
 

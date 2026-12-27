@@ -2,8 +2,6 @@
 
 #include "viewer/data/chart_query.h"
 
-#include <algorithm>
-
 #include <QDate>
 #include <QDateTime>
 #include <QTime>
@@ -24,70 +22,28 @@ std::int64_t startOfDay(QDate date) {
   return QDateTime(date, QTime(0, 0)).toSecsSinceEpoch();
 }
 
-ChartQuery recentHoursQuery(std::int64_t now, int count, int hoursPerBar,
-                            const QString &labelFormat) {
-  const auto end = hourStartOf(now) + kHour;
+ChartQuery hoursQuery(std::int64_t now, int count, int hoursPerBar,
+                      const QString &labelFormat) {
   const auto length = hoursPerBar * kHour;
-  ChartQuery result;
-  result.reserve(count);
-  for (int remaining = count; remaining > 0; --remaining) {
-    const auto start = end - remaining * length;
-    result.push_back({
-        {start, start + length},
-        QDateTime::fromSecsSinceEpoch(start).toString(labelFormat),
-    });
+  auto start = hourStartOf(now) + kHour - count * length;
+  ChartQuery query;
+  for (int index = 0; index < count; ++index, start += length) {
+    query.ranges.push_back({start, start + length});
+    query.bars.push_back(
+        {QDateTime::fromSecsSinceEpoch(start).toString(labelFormat)});
   }
-  return result;
+  return query;
 }
 
 template <typename DateAt>
 ChartQuery calendarQuery(int count, const QString &labelFormat, DateAt dateAt) {
-  ChartQuery result;
-  result.reserve(std::max(count, 0));
+  ChartQuery query;
   for (int index = 0; index < count; ++index) {
     const QDate date = dateAt(index);
-    result.push_back({
-        {startOfDay(date), startOfDay(dateAt(index + 1))},
-        date.toString(labelFormat),
-    });
+    query.ranges.push_back({startOfDay(date), startOfDay(dateAt(index + 1))});
+    query.bars.push_back({date.toString(labelFormat)});
   }
-  return result;
-}
-
-}
-
-SummaryQuery summaryQuery(std::int64_t now) {
-  const auto today = localDate(now);
-  return {startOfDay(today), hourStartOf(now) - 23 * kHour,
-          startOfDay(today.addDays(-6))};
-}
-
-ChartQuery last24HoursQuery(std::int64_t now) {
-  return recentHoursQuery(now, 24, 1, QStringLiteral("HH"));
-}
-
-ChartQuery last7DaysQuery(std::int64_t now) {
-  return recentHoursQuery(now, 7 * 4, 6, QStringLiteral("MM-dd HH:mm"));
-}
-
-ChartQuery last30DaysQuery(std::int64_t now) {
-  const auto first = localDate(now).addDays(-29);
-  return calendarQuery(30, QStringLiteral("MM-dd"),
-                       [first](int index) { return first.addDays(index); });
-}
-
-ChartQuery last12MonthsQuery(std::int64_t now) {
-  const auto today = localDate(now);
-  const auto first = QDate(today.year(), today.month(), 1).addMonths(-11);
-  return calendarQuery(12, QStringLiteral("yyyy-MM"),
-                       [first](int index) { return first.addMonths(index); });
-}
-
-ChartQuery allTimeQuery(std::int64_t firstHour, std::int64_t now) {
-  const auto firstYear = localDate(firstHour).year();
-  return calendarQuery(
-      localDate(now).year() - firstYear + 1, QStringLiteral("yyyy"),
-      [firstYear](int index) { return QDate(firstYear + index, 1, 1); });
+  return query;
 }
 
 ChartQuery customQuery(const ChartRange &range) {
@@ -107,57 +63,53 @@ ChartQuery customQuery(const ChartRange &range) {
     break;
   }
 
-  ChartQuery result;
-  result.reserve(range.buckets().size());
-  for (const auto &bucket : range.buckets()) {
-    result.push_back({
-        {bucket.start.toSecsSinceEpoch(), bucket.end.toSecsSinceEpoch()},
-        bucket.start.toString(labelFormat),
-    });
+  ChartQuery query;
+  for (const auto &[start, end] : range.buckets()) {
+    query.ranges.push_back({start.toSecsSinceEpoch(), end.toSecsSinceEpoch()});
+    query.bars.push_back({start.toString(labelFormat)});
   }
-  return result;
+  return query;
+}
+
+}
+
+SummaryQuery summaryQuery(std::int64_t now) {
+  const auto today = localDate(now);
+  return {startOfDay(today), hourStartOf(now) - 23 * kHour,
+          startOfDay(today.addDays(-6))};
 }
 
 ChartQuery chartQuery(ChartPage page, const StatisticsSummary &summary,
                       const ChartRange *customRange, std::int64_t now) {
+  const auto today = localDate(now);
   switch (page) {
   case ChartPage::Last24Hours:
-    return last24HoursQuery(now);
+    return hoursQuery(now, 24, 1, QStringLiteral("HH"));
   case ChartPage::Last7Days:
-    return last7DaysQuery(now);
+    return hoursQuery(now, 7 * 4, 6, QStringLiteral("MM-dd HH:mm"));
   case ChartPage::Last30Days:
-    return last30DaysQuery(now);
+    return calendarQuery(30, QStringLiteral("MM-dd"), [today](int index) {
+      return today.addDays(index - 29);
+    });
   case ChartPage::Last12Months:
-    return last12MonthsQuery(now);
-  case ChartPage::AllTime:
-    return summary.hasData ? allTimeQuery(summary.firstHour, now)
-                           : ChartQuery{};
+    return calendarQuery(
+        12, QStringLiteral("yyyy-MM"),
+        [first = QDate(today.year(), today.month(), 1)](int index) {
+          return first.addMonths(index - 11);
+        });
+  case ChartPage::AllTime: {
+    if (!summary.hasData) {
+      return {};
+    }
+    const auto firstYear = localDate(summary.firstHour).year();
+    return calendarQuery(
+        today.year() - firstYear + 1, QStringLiteral("yyyy"),
+        [firstYear](int index) { return QDate(firstYear + index, 1, 1); });
+  }
   case ChartPage::Custom:
     return customRange ? customQuery(*customRange) : ChartQuery{};
   }
   return {};
-}
-
-std::vector<TimeRange> ranges(const ChartQuery &query) {
-  std::vector<TimeRange> result;
-  result.reserve(query.size());
-  for (const auto &bucket : query) {
-    result.push_back(bucket.range);
-  }
-  return result;
-}
-
-std::optional<ChartBars> makeBars(const ChartQuery &query,
-                                  const std::vector<std::uint64_t> &counts) {
-  if (query.size() != counts.size()) {
-    return std::nullopt;
-  }
-  ChartBars result;
-  result.reserve(query.size());
-  for (std::size_t index = 0; index < query.size(); ++index) {
-    result.emplace_back(query[index].label, counts[index]);
-  }
-  return result;
 }
 
 }

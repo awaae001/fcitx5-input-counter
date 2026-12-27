@@ -5,97 +5,99 @@
 #include <cstddef>
 #include <cstdint>
 #include <utility>
+#include <variant>
 
 #include "test_support.h"
+#include "viewer/data/chart_range.h"
 
 namespace {
 
-using inputcounter::allTimeQuery;
+using inputcounter::ChartPage;
 using inputcounter::ChartQuery;
-using inputcounter::last12MonthsQuery;
-using inputcounter::last24HoursQuery;
-using inputcounter::last30DaysQuery;
-using inputcounter::last7DaysQuery;
-using inputcounter::makeBars;
-using inputcounter::ranges;
+using inputcounter::chartQuery;
+using inputcounter::ChartRange;
+using inputcounter::ChartScale;
+using inputcounter::StatisticsSummary;
 using inputcounter::summaryQuery;
 using inputcounter::test::require;
 
-void builds_twenty_four_contiguous_hour_buckets() {
-  constexpr auto now = 100 * 3600 + 123;
-  const auto query = last24HoursQuery(now);
+constexpr StatisticsSummary kSinceEpoch{1, 0, 0, 0, true, 0};
 
-  require(query.size() == 24, "hour query did not contain 24 buckets");
-  require(summaryQuery(now).last24HoursStart == query.front().range.start,
-          "summary and chart used different 24-hour windows");
-  for (std::size_t index = 0; index < query.size(); ++index) {
-    require(query[index].range.end - query[index].range.start == 3600,
-            "hour bucket had the wrong duration");
-    if (index > 0) {
-      require(query[index - 1].range.end == query[index].range.start,
-              "hour buckets were not contiguous");
-    }
+void require_contiguous(const ChartQuery &query, std::size_t size) {
+  require(query.bars.size() == size, "chart had the wrong bar count");
+  require(std::size_t(query.ranges.size()) == size,
+          "bars and ranges did not match");
+  for (std::size_t index = 1; index < size; ++index) {
+    require(query.ranges[index - 1].end == query.ranges[index].start,
+            "chart ranges were not contiguous");
   }
 }
 
-void builds_one_bucket_per_calendar_year() {
-  const auto query = allTimeQuery(0, 2 * 365 * 24 * 3600);
+void builds_twenty_four_hours() {
+  constexpr std::int64_t now = 100 * 3600 + 123;
+  const auto query = chartQuery(ChartPage::Last24Hours, {}, nullptr, now);
 
-  require(query.size() == 3, "year query had the wrong bucket count");
-  require(query.front().label == QStringLiteral("1970"),
+  require_contiguous(query, 24);
+  require(summaryQuery(now).last24HoursStart == query.ranges.front().start,
+          "summary and chart used different 24-hour windows");
+  for (const auto &[start, end] : query.ranges) {
+    require(end - start == 3600, "hour range had the wrong duration");
+  }
+}
+
+void builds_one_bar_per_calendar_year() {
+  constexpr std::int64_t now = 2 * 365 * 24 * 3600;
+  const auto query = chartQuery(ChartPage::AllTime, kSinceEpoch, nullptr, now);
+
+  require_contiguous(query, 3);
+  require(query.bars.front().label == QStringLiteral("1970"),
           "first year label was incorrect");
-  require(query.back().label == QStringLiteral("1972"),
+  require(query.bars.back().label == QStringLiteral("1972"),
           "last year label was incorrect");
 }
 
-void builds_contiguous_calendar_buckets() {
+void ends_calendar_charts_at_the_current_time() {
   constexpr std::int64_t now = 1'700'000'000;
-  const std::pair<ChartQuery, std::size_t> cases[] = {
-      {last7DaysQuery(now), 28},
-      {last30DaysQuery(now), 30},
-      {last12MonthsQuery(now), 12},
+  constexpr std::pair<ChartPage, std::size_t> cases[] = {
+      {ChartPage::Last7Days, 28},
+      {ChartPage::Last30Days, 30},
+      {ChartPage::Last12Months, 12},
   };
-  for (const auto &[query, size] : cases) {
-    require(query.size() == size, "chart had the wrong bucket count");
-    require(query.back().range.start <= now && now < query.back().range.end,
-            "last bucket did not contain the current time");
-    for (std::size_t index = 1; index < query.size(); ++index) {
-      require(query[index - 1].range.end == query[index].range.start,
-              "chart buckets were not contiguous");
-    }
+  for (const auto &[page, size] : cases) {
+    const auto query = chartQuery(page, {}, nullptr, now);
+    require_contiguous(query, size);
+    require(query.ranges.back().start <= now && now < query.ranges.back().end,
+            "last range did not contain the current time");
   }
 }
 
-void extracts_wire_ranges() {
-  const ChartQuery query{{{0, 10}, QStringLiteral("a")},
-                         {{10, 20}, QStringLiteral("b")}};
+void builds_custom_range() {
+  const QDateTime start(QDate(2024, 1, 1), QTime(0, 0));
+  const auto range =
+      ChartRange::create(start, start.addDays(3), ChartScale::OneDay);
+  const auto query =
+      chartQuery(ChartPage::Custom, {}, &std::get<ChartRange>(range), 0);
 
-  const auto result = ranges(query);
-
-  require(result.size() == 2 && result[0].start == 0 && result[1].end == 20,
-          "wire ranges did not preserve query boundaries");
+  require_contiguous(query, 3);
+  require(query.ranges.front().start == start.toSecsSinceEpoch(),
+          "custom range started at the wrong time");
+  require(query.bars.back().label == QStringLiteral("2024-01-03"),
+          "custom range label was incorrect");
 }
 
-void pairs_counts_with_labels() {
-  const ChartQuery query{{{0, 10}, QStringLiteral("a")},
-                         {{10, 20}, QStringLiteral("b")}};
-
-  const auto bars = makeBars(query, {3, 5});
-
-  require(bars && bars->size() == 2 &&
-              (*bars)[0].label == QStringLiteral("a") &&
-              (*bars)[0].count == 3 && (*bars)[1].count == 5,
-          "bar values did not match query labels");
-  require(!makeBars(query, {3}), "missing counts were accepted");
-  require(!makeBars(query, {3, 5, 7}), "extra counts were accepted");
+void has_nothing_to_query_without_data() {
+  require(chartQuery(ChartPage::AllTime, {}, nullptr, 0).ranges.empty(),
+          "empty statistics produced a chart");
+  require(chartQuery(ChartPage::Custom, {}, nullptr, 0).ranges.empty(),
+          "missing custom range produced a chart");
 }
 
 }
 
 int main() {
-  builds_twenty_four_contiguous_hour_buckets();
-  builds_one_bucket_per_calendar_year();
-  builds_contiguous_calendar_buckets();
-  extracts_wire_ranges();
-  pairs_counts_with_labels();
+  builds_twenty_four_hours();
+  builds_one_bar_per_calendar_year();
+  ends_calendar_charts_at_the_current_time();
+  builds_custom_range();
+  has_nothing_to_query_without_data();
 }

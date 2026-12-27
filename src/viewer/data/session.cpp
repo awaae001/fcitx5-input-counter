@@ -43,15 +43,15 @@ void Session::load(Selection selection) {
         auto query = chartQuery(
             selection.page, summary,
             selection.customRange ? &*selection.customRange : nullptr, now);
-        if (query.empty()) {
+        if (query.ranges.empty()) {
           emit snapshotReady(selection.page, {summary, {}});
           finish(true);
           return;
         }
-        const auto bucketRanges = ranges(query);
         client_.getBucketCounts(
-            bucketRanges, [this, page = selection.page, summary,
-                           query = std::move(query)](BucketResult result) {
+            query.ranges,
+            [this, page = selection.page, summary,
+             bars = std::move(query.bars)](BucketResult result) mutable {
               if (refreshQueued_) {
                 finish(available_);
                 return;
@@ -61,14 +61,16 @@ void Session::load(Selection selection) {
                 finish(false);
                 return;
               }
-              auto bars =
-                  makeBars(query, std::get<std::vector<std::uint64_t>>(result));
-              if (!bars) {
+              const auto &counts = std::get<QList<qulonglong>>(result);
+              if (std::size_t(counts.size()) != bars.size()) {
                 emit unavailable(QString(_("Invalid statistics reply")));
                 finish(false);
                 return;
               }
-              emit snapshotReady(page, {summary, std::move(*bars)});
+              for (std::size_t i = 0; i < bars.size(); ++i) {
+                bars[i].count = counts[i];
+              }
+              emit snapshotReady(page, {summary, std::move(bars)});
               finish(true);
             });
       });

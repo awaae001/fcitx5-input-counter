@@ -118,20 +118,15 @@ void DatabaseManager::recordChars(std::int64_t unixSeconds,
 void DatabaseManager::flush() {
   while (!pending_.empty()) {
     const auto entry = pending_.begin();
-    persistChars(entry->first, entry->second);
+    Statement stmt(
+        db_.get(),
+        "INSERT INTO stats(hour, chars) VALUES(?1, ?2) "
+        "ON CONFLICT(hour) DO UPDATE SET chars = chars + excluded.chars");
+    stmt.bindInt64(1, entry->first);
+    stmt.bindInt64(2, static_cast<std::int64_t>(entry->second));
+    stmt.step();
     pending_.erase(entry);
   }
-}
-
-void DatabaseManager::persistChars(std::int64_t hourStart,
-                                   std::uint64_t chars) {
-  Statement stmt(
-      db_.get(),
-      "INSERT INTO stats(hour, chars) VALUES(?1, ?2) "
-      "ON CONFLICT(hour) DO UPDATE SET chars = chars + excluded.chars");
-  stmt.bindInt64(1, hourStart);
-  stmt.bindInt64(2, static_cast<std::int64_t>(chars));
-  stmt.step();
 }
 
 StatisticsSummary DatabaseManager::summary(std::int64_t todayStart,
@@ -159,33 +154,15 @@ StatisticsSummary DatabaseManager::summary(std::int64_t todayStart,
   };
 }
 
-std::vector<std::uint64_t>
-DatabaseManager::bucketCounts(const std::vector<TimeRange> &ranges) {
-  if (ranges.size() > kMaximumStatisticsBuckets) {
-    throw std::invalid_argument("too many statistics buckets");
-  }
-  if (ranges.empty()) {
-    return {};
-  }
-
+std::uint64_t DatabaseManager::charsBetween(std::int64_t start,
+                                            std::int64_t end) {
   flush();
-  Statement stmt(db_.get(), "SELECT hour, chars FROM stats "
-                            "WHERE hour >= ?1 AND hour < ?2 ORDER BY hour");
-  stmt.bindInt64(1, ranges.front().start);
-  stmt.bindInt64(2, ranges.back().end);
-
-  std::vector<std::uint64_t> counts(ranges.size());
-  auto hasRow = stmt.step();
-  for (std::size_t i = 0; i < ranges.size(); ++i) {
-    const auto [start, end] = ranges[i];
-    while (hasRow && stmt.columnInt64(0) < end) {
-      if (stmt.columnInt64(0) >= start) {
-        counts[i] += stmt.columnCount(1);
-      }
-      hasRow = stmt.step();
-    }
-  }
-  return counts;
+  Statement stmt(db_.get(), "SELECT COALESCE(SUM(chars), 0) FROM stats "
+                            "WHERE hour >= ?1 AND hour < ?2");
+  stmt.bindInt64(1, start);
+  stmt.bindInt64(2, end);
+  stmt.step();
+  return stmt.columnCount(0);
 }
 
 void DatabaseManager::reset() {

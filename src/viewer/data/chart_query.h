@@ -4,9 +4,9 @@
 #define FCITX5_INPUT_COUNTER_VIEWER_DATA_CHART_QUERY_H
 
 #include <cstdint>
-#include <optional>
 #include <vector>
 
+#include <QList>
 #include <QString>
 
 #include "common/statistics_types.h"
@@ -30,19 +30,18 @@ struct SummaryQuery final {
   std::int64_t last7DaysStart;
 };
 
-struct ChartBucket final {
-  TimeRange range;
-  QString label;
-};
-
-using ChartQuery = std::vector<ChartBucket>;
-
 struct ChartBar final {
   QString label;
-  std::uint64_t count;
+  std::uint64_t count = 0;
 };
 
 using ChartBars = std::vector<ChartBar>;
+
+// bars[i] shows the count of ranges[i].
+struct ChartQuery final {
+  QList<TimeRange> ranges;
+  ChartBars bars;
+};
 
 struct Snapshot final {
   StatisticsSummary summary;
@@ -50,20 +49,8 @@ struct Snapshot final {
 };
 
 SummaryQuery summaryQuery(std::int64_t now);
-ChartQuery last24HoursQuery(std::int64_t now);
-ChartQuery last7DaysQuery(std::int64_t now);
-ChartQuery last30DaysQuery(std::int64_t now);
-ChartQuery last12MonthsQuery(std::int64_t now);
-ChartQuery allTimeQuery(std::int64_t firstHour, std::int64_t now);
-ChartQuery customQuery(const ChartRange &range);
-
 ChartQuery chartQuery(ChartPage page, const StatisticsSummary &summary,
                       const ChartRange *customRange, std::int64_t now);
-
-std::vector<TimeRange> ranges(const ChartQuery &query);
-
-std::optional<ChartBars> makeBars(const ChartQuery &query,
-                                  const std::vector<std::uint64_t> &counts);
 
 }
 

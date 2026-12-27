@@ -2,9 +2,6 @@
 
 #include "core/database_manager.h"
 
-#include <stdexcept>
-#include <vector>
-
 #include "test_support.h"
 
 namespace {
@@ -25,44 +22,21 @@ void includes_pending_counts_in_summary() {
           "first persisted hour was incorrect");
 }
 
-void sums_ordered_buckets() {
+void sums_hours_inside_a_range() {
   DatabaseManager database(":memory:");
   database.recordChars(0, 2);
   database.recordChars(3600, 3);
   database.flush();
   database.recordChars(3600, 1);
   database.recordChars(7200, 5);
-  database.recordChars(10800, 9);
 
-  const auto counts = database.bucketCounts({{0, 7200}, {7200, 10800}});
-  require(counts == std::vector<std::uint64_t>{6, 5},
-          "bucket totals were incorrect");
-  require(database.summary(0, 0, 0).total == 20,
+  require(database.charsBetween(0, 7200) == 6, "range total was incorrect");
+  require(database.charsBetween(7200, 10800) == 5,
+          "range start was not included");
+  require(database.charsBetween(10800, 14400) == 0,
+          "empty range had a nonzero total");
+  require(database.summary(0, 0, 0).total == 11,
           "reading counts twice changed the total");
-}
-
-void skips_gaps_and_keeps_empty_buckets() {
-  DatabaseManager database(":memory:");
-  database.recordChars(3600, 7);
-  database.recordChars(7200, 3);
-
-  const auto counts =
-      database.bucketCounts({{0, 3600}, {7200, 10800}, {10800, 14400}});
-  require(counts == std::vector<std::uint64_t>{0, 3, 0},
-          "gap or empty bucket shifted the counts");
-  require(database.bucketCounts({}).empty(), "empty query returned counts");
-}
-
-void limits_bucket_count() {
-  DatabaseManager database(":memory:");
-  std::vector<inputcounter::TimeRange> ranges(
-      inputcounter::kMaximumStatisticsBuckets + 1);
-  try {
-    database.bucketCounts(ranges);
-  } catch (const std::invalid_argument &) {
-    return;
-  }
-  require(false, "oversized query was accepted");
 }
 
 void sums_independent_summary_windows() {
@@ -100,9 +74,7 @@ void discards_pending_counts_on_reset() {
 
 int main() {
   includes_pending_counts_in_summary();
-  sums_ordered_buckets();
-  skips_gaps_and_keeps_empty_buckets();
-  limits_bucket_count();
+  sums_hours_inside_a_range();
   sums_independent_summary_windows();
   reports_empty_summary();
   discards_pending_counts_on_reset();

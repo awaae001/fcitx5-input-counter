@@ -6,7 +6,6 @@
 #include <cstdint>
 #include <map>
 #include <string>
-#include <vector>
 
 #include <sqlite3.h>
 
@@ -31,7 +30,8 @@ public:
                             std::int64_t last24HoursStart,
                             std::int64_t last7DaysStart);
 
-  std::vector<std::uint64_t> bucketCounts(const std::vector<TimeRange> &ranges);
+  // Counts the hours in [start, end).
+  std::uint64_t charsBetween(std::int64_t start, std::int64_t end);
 
   void reset();
 
@@ -41,8 +41,6 @@ public:
   void removeGame(const std::string &id);
 
 private:
-  void persistChars(std::int64_t hourStart, std::uint64_t chars);
-
   fcitx::UniqueCPtr<sqlite3, sqlite3_close> db_;
   std::map<std::int64_t, std::uint64_t> pending_;
   GameRecords games_;
