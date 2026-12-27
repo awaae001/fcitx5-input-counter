@@ -17,11 +17,8 @@
 namespace inputcounter {
 
 using SummaryResult = std::variant<StatisticsSummary, QString>;
-
-using BucketResult = std::variant<QList<qulonglong>, QString>;
-
+using BucketResult = std::variant<QList<InputCounts>, QString>;
 using GamesResult = std::variant<GameRecords, QString>;
-
 using ActionResult = std::variant<std::monostate, QString>;
 
 class StatisticsClient final : public QObject {
@@ -30,17 +27,12 @@ public:
 
   void getSummary(const SummaryQuery &summary,
                   std::function<void(SummaryResult)> callback);
-
   void getBucketCounts(const QList<TimeRange> &ranges,
                        std::function<void(BucketResult)> callback);
-
   void reset(std::function<void(ActionResult)> callback);
-
   void getGames(std::function<void(GamesResult)> callback);
-
   void setGame(const QString &id, bool isGame,
                std::function<void(ActionResult)> callback);
-
   void removeGame(const QString &id,
                   std::function<void(ActionResult)> callback);
 };

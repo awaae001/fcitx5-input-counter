@@ -20,6 +20,11 @@ struct TimeRange final {
   std::int64_t end;
 };
 
+struct InputCounts final {
+  std::uint64_t chars = 0;
+  std::uint64_t keys = 0;
+};
+
 struct StatisticsSummary final {
   std::uint64_t total;
   std::uint64_t today;

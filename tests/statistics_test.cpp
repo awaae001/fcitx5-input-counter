@@ -30,10 +30,11 @@ void sums_hours_inside_a_range() {
   database.recordChars(3600, 1);
   database.recordChars(7200, 5);
 
-  require(database.charsBetween(0, 7200) == 6, "range total was incorrect");
-  require(database.charsBetween(7200, 10800) == 5,
+  require(database.countsBetween(0, 7200).chars == 6,
+          "range total was incorrect");
+  require(database.countsBetween(7200, 10800).chars == 5,
           "range start was not included");
-  require(database.charsBetween(10800, 14400) == 0,
+  require(database.countsBetween(10800, 14400).chars == 0,
           "empty range had a nonzero total");
   require(database.summary(0, 0, 0).total == 11,
           "reading counts twice changed the total");

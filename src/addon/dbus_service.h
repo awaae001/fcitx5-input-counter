@@ -21,6 +21,7 @@ public:
 
 private:
   using Bucket = fcitx::dbus::DBusStruct<std::int64_t, std::int64_t>;
+  using Counts = fcitx::dbus::DBusStruct<std::uint64_t, std::uint64_t>;
   using Summary = std::tuple<std::uint64_t, std::uint64_t, std::uint64_t,
                              std::uint64_t, bool, std::int64_t>;
 
@@ -28,15 +29,15 @@ private:
 
   Summary getSummary(std::int64_t todayStart, std::int64_t last24HoursStart,
                      std::int64_t last7DaysStart);
-  std::vector<std::uint64_t>
-  getBucketCounts(const std::vector<Bucket> &buckets);
+  std::vector<Counts> getBucketCounts(const std::vector<Bucket> &buckets);
   void reset();
   std::vector<Game> getGames();
   void setGame(const std::string &id, bool isGame);
   void removeGame(const std::string &id);
 
   FCITX_OBJECT_VTABLE_METHOD(getSummary, "GetSummary", "xxx", "ttttbx");
-  FCITX_OBJECT_VTABLE_METHOD(getBucketCounts, "GetBucketCounts", "a(xx)", "at");
+  FCITX_OBJECT_VTABLE_METHOD(getBucketCounts, "GetBucketCounts", "a(xx)",
+                             "a(tt)");
   FCITX_OBJECT_VTABLE_METHOD(reset, "Reset", "", "");
   FCITX_OBJECT_VTABLE_METHOD(getGames, "GetGames", "", "a(ssb)");
   FCITX_OBJECT_VTABLE_METHOD(setGame, "SetGame", "sb", "");

@@ -34,17 +34,18 @@ DBusService::Summary DBusService::getSummary(std::int64_t todayStart,
   });
 }
 
-std::vector<std::uint64_t>
+std::vector<DBusService::Counts>
 DBusService::getBucketCounts(const std::vector<Bucket> &buckets) {
   return translateErrors([this, &buckets] {
     if (buckets.size() > kMaximumStatisticsBuckets) {
       throw std::invalid_argument("too many statistics buckets");
     }
-    std::vector<std::uint64_t> counts;
+    std::vector<Counts> counts;
     counts.reserve(buckets.size());
     for (const auto &bucket : buckets) {
       const auto &[start, end] = bucket.data();
-      counts.push_back(database_.charsBetween(start, end));
+      const auto [chars, keys] = database_.countsBetween(start, end);
+      counts.emplace_back(chars, keys);
     }
     return counts;
   });

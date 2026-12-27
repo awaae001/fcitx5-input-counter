@@ -97,6 +97,14 @@ Addon::Addon(fcitx::AddonManager *manager)
       watchCommits<fcitx::CommitStringWithCursorEvent>(
           EventType::InputContextCommitStringWithCursor),
       instance_->watchEvent(
+          EventType::InputContextKeyEvent, EventWatcherPhase::PreInputMethod,
+          [this](fcitx::Event &event) {
+            const auto &key = static_cast<fcitx::KeyEvent &>(event);
+            if (!key.isRelease() && shouldCount(*key.inputContext())) {
+              database_.recordKeyPress(std::time(nullptr));
+            }
+          }),
+      instance_->watchEvent(
           EventType::InputContextKeyEvent, EventWatcherPhase::PostInputMethod,
           [this](fcitx::Event &event) {
             const auto &key = static_cast<fcitx::KeyEvent &>(event);
@@ -138,11 +146,15 @@ Addon::EventWatcher Addon::watchCommits(fcitx::EventType type) {
       });
 }
 
+bool Addon::shouldCount(fcitx::InputContext &inputContext) {
+  return !paused_ && (!*settings_.steamGameExclusion ||
+                      !gameFilter_.excludes(inputContext));
+}
+
 void Addon::record(fcitx::InputContext &inputContext, std::string_view text) {
   const auto count =
       textCounter_.count(text, inputContext.propertyFor(&wordStates_)->inWord);
-  if (count > 0 && !paused_ &&
-      (!*settings_.steamGameExclusion || !gameFilter_.excludes(inputContext))) {
+  if (count > 0 && shouldCount(inputContext)) {
     database_.recordChars(std::time(nullptr), count);
   }
 }

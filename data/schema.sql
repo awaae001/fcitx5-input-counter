@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS stats(
   hour INTEGER PRIMARY KEY,
-  chars INTEGER NOT NULL CHECK(chars >= 0)
+  chars INTEGER NOT NULL CHECK(chars >= 0),
+  keys INTEGER NOT NULL DEFAULT 0 CHECK(keys >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS games(
@@ -9,4 +10,4 @@ CREATE TABLE IF NOT EXISTS games(
   is_game INTEGER NOT NULL CHECK(is_game IN (0, 1))
 );
 
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;

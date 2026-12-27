@@ -32,12 +32,11 @@ struct SummaryQuery final {
 
 struct ChartBar final {
   QString label;
-  std::uint64_t count = 0;
+  InputCounts counts{};
 };
 
 using ChartBars = std::vector<ChartBar>;
 
-// bars[i] shows the count of ranges[i].
 struct ChartQuery final {
   QList<TimeRange> ranges;
   ChartBars bars;

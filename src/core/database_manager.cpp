@@ -94,9 +94,6 @@ DatabaseManager::DatabaseManager(const std::string &path) {
   check(db, rc);
   execSql(db, "PRAGMA busy_timeout = 2000");
   execSql(db, "PRAGMA journal_mode = WAL");
-  // Flushes run on Fcitx's main thread, so skip the fsync after each commit.
-  // Under WAL this cannot corrupt the database; a power loss may only drop
-  // the latest counts.
   execSql(db, "PRAGMA synchronous = NORMAL");
   execSql(db, kSchemaSql);
 
@@ -111,8 +108,12 @@ DatabaseManager::DatabaseManager(const std::string &path) {
 void DatabaseManager::recordChars(std::int64_t unixSeconds,
                                   std::uint64_t chars) {
   if (chars != 0) {
-    pending_[hourStartOf(unixSeconds)] += chars;
+    pending_[hourStartOf(unixSeconds)].chars += chars;
   }
+}
+
+void DatabaseManager::recordKeyPress(std::int64_t unixSeconds) {
+  ++pending_[hourStartOf(unixSeconds)].keys;
 }
 
 void DatabaseManager::flush() {
@@ -120,10 +121,12 @@ void DatabaseManager::flush() {
     const auto entry = pending_.begin();
     Statement stmt(
         db_.get(),
-        "INSERT INTO stats(hour, chars) VALUES(?1, ?2) "
-        "ON CONFLICT(hour) DO UPDATE SET chars = chars + excluded.chars");
+        "INSERT INTO stats(hour, chars, keys) VALUES(?1, ?2, ?3) "
+        "ON CONFLICT(hour) DO UPDATE SET chars = chars + excluded.chars, "
+        "keys = keys + excluded.keys");
     stmt.bindInt64(1, entry->first);
-    stmt.bindInt64(2, static_cast<std::int64_t>(entry->second));
+    stmt.bindInt64(2, static_cast<std::int64_t>(entry->second.chars));
+    stmt.bindInt64(3, static_cast<std::int64_t>(entry->second.keys));
     stmt.step();
     pending_.erase(entry);
   }
@@ -137,8 +140,8 @@ StatisticsSummary DatabaseManager::summary(std::int64_t todayStart,
                  "SELECT COALESCE(SUM(chars), 0), "
                  "COALESCE(SUM(chars) FILTER (WHERE hour >= ?1), 0), "
                  "COALESCE(SUM(chars) FILTER (WHERE hour >= ?2), 0), "
-                 "COALESCE(SUM(chars) FILTER (WHERE hour >= ?3), 0), MIN(hour) "
-                 "FROM stats");
+                 "COALESCE(SUM(chars) FILTER (WHERE hour >= ?3), 0), "
+                 "MIN(hour) FROM stats");
   stmt.bindInt64(1, hourStartOf(todayStart));
   stmt.bindInt64(2, hourStartOf(last24HoursStart));
   stmt.bindInt64(3, hourStartOf(last7DaysStart));
@@ -154,15 +157,17 @@ StatisticsSummary DatabaseManager::summary(std::int64_t todayStart,
   };
 }
 
-std::uint64_t DatabaseManager::charsBetween(std::int64_t start,
-                                            std::int64_t end) {
+InputCounts DatabaseManager::countsBetween(std::int64_t start,
+                                           std::int64_t end) {
   flush();
-  Statement stmt(db_.get(), "SELECT COALESCE(SUM(chars), 0) FROM stats "
-                            "WHERE hour >= ?1 AND hour < ?2");
+  Statement stmt(
+      db_.get(),
+      "SELECT COALESCE(SUM(chars), 0), COALESCE(SUM(keys), 0) FROM stats "
+      "WHERE hour >= ?1 AND hour < ?2");
   stmt.bindInt64(1, start);
   stmt.bindInt64(2, end);
   stmt.step();
-  return stmt.columnCount(0);
+  return {stmt.columnCount(0), stmt.columnCount(1)};
 }
 
 void DatabaseManager::reset() {

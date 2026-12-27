@@ -172,3 +172,12 @@ msgstr "暂无记录"
 
 msgid "Invalid statistics reply"
 msgstr "统计服务返回的数据不完整"
+
+msgid ""
+"%1\n"
+"Characters: %2\n"
+"Key presses: %3"
+msgstr ""
+"%1\n"
+"字数：%2\n"
+"按键：%3"

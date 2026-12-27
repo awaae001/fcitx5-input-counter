@@ -20,8 +20,8 @@ void aggregates_counts_by_hour() {
   manager.recordChars(3610, 4);
   manager.flush();
 
-  require(manager.charsBetween(0, 3600) == 2 &&
-              manager.charsBetween(3600, 7200) == 7,
+  require(manager.countsBetween(0, 3600).chars == 2 &&
+              manager.countsBetween(3600, 7200).chars == 7,
           "counts were not aggregated by hour");
 }
 
@@ -46,6 +46,22 @@ void ignores_zero_counts() {
 
   require(!manager.summary(0, 0, 0).hasData,
           "zero count created an hourly bucket");
+}
+
+void counts_key_presses_apart_from_chars() {
+  TemporaryDirectory directory;
+  DatabaseManager manager(directory.databasePath());
+
+  manager.recordKeyPress(3600);
+  manager.recordKeyPress(3601);
+  manager.flush();
+  manager.recordKeyPress(3602);
+  manager.recordChars(3602, 2);
+  manager.flush();
+
+  const auto counts = manager.countsBetween(3600, 7200);
+  require(counts.keys == 3, "key presses were miscounted");
+  require(counts.chars == 2, "key presses were counted as chars");
 }
 
 void rounds_pre_epoch_timestamps_down() {
@@ -82,6 +98,7 @@ int main() {
   aggregates_counts_by_hour();
   flushes_each_count_once();
   ignores_zero_counts();
+  counts_key_presses_apart_from_chars();
   rounds_pre_epoch_timestamps_down();
   remembers_games();
 }

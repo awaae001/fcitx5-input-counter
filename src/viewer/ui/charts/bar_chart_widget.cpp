@@ -24,6 +24,11 @@ constexpr int kTopMargin = 10;
 constexpr int kBottomMargin = 26;
 constexpr int kRightMargin = 8;
 constexpr int kLabelGap = 6;
+constexpr QColor kKeysColor(0xf0, 0xa0, 0x30);
+
+std::uint64_t tallest(const ChartBar &bar) {
+  return std::max(bar.counts.chars, bar.counts.keys);
+}
 
 double axisMaximum(double value) {
   const double magnitude = std::pow(10.0, std::floor(std::log10(value)));
@@ -57,33 +62,39 @@ void paintGrid(QPainter &painter, const QRectF &plot, int leftMargin,
   }
 }
 
+void paintBar(QPainter &painter, const QRectF &plot, double center,
+              double width, std::uint64_t count, double axisMax,
+              const QColor &color) {
+  const double height =
+      barHeight(static_cast<double>(count), axisMax, plot.height());
+  const QRectF bar(center - width / 2.0, plot.bottom() - height, width, height);
+  if (height > 8.0) {
+    QPainterPath path;
+    path.addRoundedRect(bar, 3.0, 3.0);
+    painter.fillPath(path, color);
+  } else {
+    painter.fillRect(bar, color);
+  }
+}
+
 void paintBars(QPainter &painter, const ChartBars &data, const QRectF &plot,
                double axisMax, double slotWidth, int hoverIndex,
                const QPalette &palette) {
   const auto count = static_cast<int>(data.size());
-  const double width = std::max(2.0, slotWidth * 0.65);
+  const double charsWidth = std::max(2.0, slotWidth * 0.65);
+  const double keysWidth = std::max(3.0, slotWidth * 0.85);
   const int maxLabels = std::max(1, static_cast<int>(plot.width()) / 36);
   const int labelEvery = std::max(1, (count + maxLabels - 1) / maxLabels);
-  const QColor barColor = palette.color(QPalette::Highlight);
-  const QColor hoverColor = barColor.lighter(125);
+  const QColor charsColor = palette.color(QPalette::Highlight);
 
   for (int index = 0; index < count; ++index) {
-    const double value = static_cast<double>(data[index].count);
-    const double x =
-        plot.left() + index * slotWidth + (slotWidth - width) / 2.0;
-
-    if (value > 0.0) {
-      const double height = barHeight(value, axisMax, plot.height());
-      const QRectF bar(x, plot.bottom() - height, width, height);
-      const QColor color = index == hoverIndex ? hoverColor : barColor;
-      if (height > 8.0) {
-        QPainterPath path;
-        path.addRoundedRect(bar, 3.0, 3.0);
-        painter.fillPath(path, color);
-      } else {
-        painter.fillRect(bar, color);
-      }
-    }
+    const auto &counts = data[index].counts;
+    const double center = plot.left() + (index + 0.5) * slotWidth;
+    const int lightness = index == hoverIndex ? 125 : 100;
+    paintBar(painter, plot, center, keysWidth, counts.keys, axisMax,
+             kKeysColor.lighter(lightness));
+    paintBar(painter, plot, center, charsWidth, counts.chars, axisMax,
+             charsColor.lighter(lightness));
 
     if (index % labelEvery == 0) {
       const double labelWidth = slotWidth * labelEvery;
@@ -104,8 +115,10 @@ void paintHover(QPainter &painter, const ChartBars &data, const QRectF &plot,
     return;
   }
 
-  const double value = static_cast<double>(data[hoverIndex].count);
-  const QString text = formatCount(data[hoverIndex].count);
+  const auto &counts = data[hoverIndex].counts;
+  const double value = static_cast<double>(tallest(data[hoverIndex]));
+  const QString text = QStringLiteral("%1 / %2").arg(formatCount(counts.chars),
+                                                     formatCount(counts.keys));
   const double slotX = plot.left() + hoverIndex * slotWidth;
   const double barTop =
       plot.bottom() - barHeight(value, axisMax, plot.height());
@@ -142,9 +155,9 @@ void BarChartWidget::paintEvent(QPaintEvent *) {
 
   const auto maximumEntry = std::max_element(
       data_.begin(), data_.end(), [](const auto &left, const auto &right) {
-        return left.count < right.count;
+        return tallest(left) < tallest(right);
       });
-  const auto maximum = maximumEntry == data_.end() ? 0 : maximumEntry->count;
+  const auto maximum = maximumEntry == data_.end() ? 0 : tallest(*maximumEntry);
   if (data_.empty() || maximum == 0) {
     plotRect_ = {};
     slotWidth_ = 0.0;
@@ -196,8 +209,10 @@ void BarChartWidget::mouseMoveEvent(QMouseEvent *event) {
 
   if (index >= 0) {
     QToolTip::showText(event->globalPosition().toPoint(),
-                       QStringLiteral("%1: %2").arg(
-                           data_[index].label, formatCount(data_[index].count)),
+                       QString(_("%1\nCharacters: %2\nKey presses: %3"))
+                           .arg(data_[index].label,
+                                formatCount(data_[index].counts.chars),
+                                formatCount(data_[index].counts.keys)),
                        this);
   } else {
     QToolTip::hideText();

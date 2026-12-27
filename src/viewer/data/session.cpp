@@ -61,14 +61,14 @@ void Session::load(Selection selection) {
                 finish(false);
                 return;
               }
-              const auto &counts = std::get<QList<qulonglong>>(result);
+              const auto &counts = std::get<QList<InputCounts>>(result);
               if (std::size_t(counts.size()) != bars.size()) {
                 emit unavailable(QString(_("Invalid statistics reply")));
                 finish(false);
                 return;
               }
               for (std::size_t i = 0; i < bars.size(); ++i) {
-                bars[i].count = counts[i];
+                bars[i].counts = counts[i];
               }
               emit snapshotReady(page, {summary, std::move(bars)});
               finish(true);

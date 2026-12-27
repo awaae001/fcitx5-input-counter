@@ -36,6 +36,17 @@ const QDBusArgument &operator>>(const QDBusArgument &argument,
   return argument;
 }
 
+const QDBusArgument &operator>>(const QDBusArgument &argument,
+                                InputCounts &counts) {
+  qulonglong chars = 0;
+  qulonglong keys = 0;
+  argument.beginStructure();
+  argument >> chars >> keys;
+  argument.endStructure();
+  counts = {chars, keys};
+  return argument;
+}
+
 namespace {
 
 constexpr int kTimeoutMilliseconds = 3000;
@@ -94,7 +105,7 @@ void StatisticsClient::getBucketCounts(
     std::function<void(BucketResult)> callback) {
   callAsync(*this, "GetBucketCounts", {QVariant::fromValue(ranges)},
             std::move(callback), [](const QVariantList &values) {
-              return qdbus_cast<QList<qulonglong>>(values[0]);
+              return qdbus_cast<QList<InputCounts>>(values[0]);
             });
 }
 
